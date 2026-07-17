@@ -25,7 +25,8 @@ async function loadData(): Promise<{
       sources: await sourcesResponse.json(),
       costs: await costsResponse.json(),
     };
-  } catch {
+  } catch (error) {
+    console.error("Failed to load Culture API", error);
     return { events: [], sources: [], costs: null };
   }
 }
