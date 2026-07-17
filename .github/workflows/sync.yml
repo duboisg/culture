@@ -2,6 +2,7 @@ name: Daily source sync
 
 on:
   workflow_dispatch:
+  # Editing this workflow runs a full remote ingestion smoke test.
   push:
     branches: [main]
     paths:
