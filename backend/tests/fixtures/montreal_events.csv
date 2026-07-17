@@ -1,0 +1,5 @@
+titre,url_fiche,description,date_debut,date_fin,type_evenement,public_cible,emplacement,inscription,cout,arrondissement,titre_adresse,adresse_principale,adresse_secondaire,code_postal,lat,long,X,Y
+Concert du quartier,https://montreal.ca/evenements/concert-quartier,Un concert local.,2026-07-20,2026-07-20,Spectacle,Pour tous,En salle,Entree libre,Gratuit,Rosemont-La Petite-Patrie,Maison de la culture,6707 avenue de Lorimier,None,H2G2P8,45.0,-73.0,0,0
+Atelier famille,https://montreal.ca/evenements/atelier-famille,Un atelier creatif.,2026-07-27,2026-07-27,Atelier,Enfants,En salle,Sur inscription,Gratuit,Le Plateau-Mont-Royal,Bibliotheque du Plateau,465 avenue du Mont-Royal Est,None,H2J1W3,45.0,-73.0,0,0
+Ancien evenement,https://montreal.ca/evenements/ancien,Archive.,2026-01-01,2026-01-01,Exposition,Pour tous,En salle,None,Gratuit,Ville-Marie,Musee,1 rue Test,None,H1H1H1,45.0,-73.0,0,0
+

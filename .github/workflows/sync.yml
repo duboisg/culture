@@ -1,0 +1,29 @@
+name: Daily source sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * *"
+
+concurrency:
+  group: culture-source-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.CULTURE_DATABASE_URL }}
+      JOB_COST_PER_SECOND_CAD: "0"
+      JOB_COST_PER_GB_CAD: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install .
+      - run: alembic upgrade head
+      - run: culture-sync sync-montreal
+

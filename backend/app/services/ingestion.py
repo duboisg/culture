@@ -1,0 +1,152 @@
+import hashlib
+from datetime import UTC, datetime
+from decimal import Decimal
+from time import monotonic
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.connectors.montreal_open_data import (
+    CONNECTOR_VERSION,
+    SOURCE_FEED,
+    SOURCE_HOMEPAGE,
+    SOURCE_NAME,
+    SOURCE_SLUG,
+    parse_events,
+)
+from app.models import CrawlRun, Event, EventOccurrence, RawDocument, Source
+
+
+def ensure_montreal_source(session: Session) -> Source:
+    source = session.scalar(select(Source).where(Source.slug == SOURCE_SLUG))
+    if source:
+        return source
+    source = Source(
+        slug=SOURCE_SLUG,
+        name=SOURCE_NAME,
+        homepage_url=SOURCE_HOMEPAGE,
+        feed_url=SOURCE_FEED,
+        connector_type="csv",
+    )
+    session.add(source)
+    session.flush()
+    return source
+
+
+def _upsert_event(session: Session, source: Source, item, observed_at: datetime) -> Event:
+    event = session.scalar(
+        select(Event).where(
+            Event.source_id == source.id,
+            Event.external_id == item.external_id,
+        )
+    )
+    if not event:
+        event = Event(
+            source=source,
+            external_id=item.external_id,
+            first_seen_at=observed_at,
+            last_seen_at=observed_at,
+            title=item.title,
+            event_url=item.event_url,
+        )
+        session.add(event)
+        session.flush()
+
+    event.title = item.title
+    event.description = item.description
+    event.event_url = item.event_url
+    event.venue_name = item.venue_name
+    event.address = item.address
+    event.borough = item.borough
+    event.event_type = item.event_type
+    event.audience = item.audience
+    event.cost = item.cost
+    event.last_seen_at = observed_at
+
+    occurrence = session.scalar(
+        select(EventOccurrence).where(
+            EventOccurrence.event_id == event.id,
+            EventOccurrence.starts_on == item.starts_on,
+            EventOccurrence.ends_on == item.ends_on,
+        )
+    )
+    if not occurrence:
+        session.add(
+            EventOccurrence(event=event, starts_on=item.starts_on, ends_on=item.ends_on)
+        )
+    return event
+
+
+def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> CrawlRun:
+    settings = get_settings()
+    source = ensure_montreal_source(session)
+    started_at = datetime.now(UTC)
+    started_clock = monotonic()
+    crawl = CrawlRun(
+        source=source,
+        started_at=started_at,
+        status="running",
+        connector_version=CONNECTOR_VERSION,
+    )
+    session.add(crawl)
+    session.commit()
+
+    try:
+        http_status = 200
+        content_type = "text/csv"
+        if payload is None:
+            with httpx.Client(timeout=30, follow_redirects=True) as client:
+                response = client.get(source.feed_url)
+                response.raise_for_status()
+                payload = response.content
+                http_status = response.status_code
+                content_type = response.headers.get("content-type", content_type)
+
+        observed_at = datetime.now(UTC)
+        items = parse_events(payload)
+        crawl.http_status = http_status
+        crawl.bytes_downloaded = len(payload)
+        crawl.items_extracted = len(items)
+        crawl.raw_document = RawDocument(
+            content_type=content_type,
+            sha256=hashlib.sha256(payload).hexdigest(),
+            content=payload,
+            created_at=observed_at,
+        )
+        for item in items:
+            _upsert_event(session, source, item, observed_at)
+
+        crawl.items_published = len(items)
+        crawl.status = "success"
+        source.last_status = "success"
+        source.last_error = None
+        source.last_synced_at = observed_at
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        crawl = session.get(CrawlRun, crawl.id)
+        source = session.get(Source, source.id)
+        crawl.status = "failed"
+        crawl.error_message = str(exc)[:4000]
+        source.last_status = "failed"
+        source.last_error = str(exc)[:4000]
+        session.commit()
+        raise
+    finally:
+        crawl = session.get(CrawlRun, crawl.id)
+        crawl.finished_at = datetime.now(UTC)
+        crawl.duration_ms = int((monotonic() - started_clock) * 1000)
+        duration_cost = Decimal(str(settings.job_cost_per_second_cad)) * Decimal(
+            crawl.duration_ms
+        ) / Decimal(1000)
+        network_cost = Decimal(str(settings.job_cost_per_gb_cad)) * Decimal(
+            crawl.bytes_downloaded
+        ) / Decimal(1_000_000_000)
+        crawl.estimated_cost_cad = (duration_cost + network_cost).quantize(
+            Decimal("0.000001")
+        )
+        session.commit()
+
+    return crawl
