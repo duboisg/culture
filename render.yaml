@@ -42,7 +42,7 @@ services:
         fromService:
           type: web
           name: culture-api
-          property: hostport
+          property: host
       - key: NODE_VERSION
         value: 22.14.0
     buildFilter:
