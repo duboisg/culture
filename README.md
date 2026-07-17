@@ -8,9 +8,13 @@ La direction produit et le perimetre du MVP sont decrits dans [docs/PROJECT_DIRE
 
 ## Etat
 
-Le projet est en phase de fondation. La premiere etape est un prototype vertical sur 10 a 20 sources representatives, sans compte utilisateur ni recommandation.
+Le projet est en phase de fondation. Le MVP commence volontairement par une seule source officielle, sans compte utilisateur ni recommandation. Son but est de valider la chaine complete avant d'elargir la couverture.
 
 La premiere tranche est executable : elle ingere le jeu de donnees officiel des evenements publics de la Ville de Montreal, conserve la source brute, normalise les evenements et les sert dans une interface Next.js transparente.
+
+- Interface publique : <https://culture-web-q1vc.onrender.com>
+- API publique : <https://culture-api-wmrx.onrender.com>
+- Depot prive : <https://github.com/duboisg/culture>
 
 ## Demarrage local
 

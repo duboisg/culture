@@ -49,7 +49,15 @@ Les migrations sont lancees avec `alembic upgrade head` avant le demarrage de l'
 
 La premiere configuration distante est decrite dans `render.yaml` : deux services web natifs et une base PostgreSQL. Le job quotidien est defini dans `.github/workflows/sync.yml`; le secret GitHub `CULTURE_DATABASE_URL` doit contenir l'URL externe de la base Render.
 
-Les plans gratuits servent uniquement a valider le pipeline. La base PostgreSQL gratuite de Render expire apres 30 jours. Avant cette echeance, les metriques recueillies doivent permettre de choisir entre suppression du prototype et passage a une base payante.
+Deploiement MVP actif :
+
+- frontend : `https://culture-web-q1vc.onrender.com`;
+- API : `https://culture-api-wmrx.onrender.com`;
+- parsing : GitHub Actions, tous les jours a `09:17 UTC`, lancement manuel et test lors d'une modification du workflow;
+- region Render : Ohio;
+- plans : gratuits, sans carte ni achat.
+
+Les plans gratuits servent uniquement a valider le pipeline. La base PostgreSQL gratuite de ce deploiement expire le 16 aout 2026 et sera supprimee sans mise a niveau. Avant cette echeance, les metriques recueillies doivent permettre de choisir entre suppression du prototype et passage a une base payante.
 
 ## Contrainte d'entreprise
 
@@ -58,3 +66,5 @@ Docker est inutilisable dans l'environnement de l'entreprise. Les fournisseurs c
 ## Cout
 
 Les tarifs du fournisseur doivent etre convertis en cout CAD par seconde d'execution et par gigaoctet transfere. Le prototype expose le cumul par `/api/costs`; les frais fixes de base de donnees et d'hebergement doivent etre suivis separement dans le tableau de facturation du fournisseur.
+
+Mesure du 17 juillet 2026 : 1 010 evenements extraits depuis 2,363 Mo. Le premier import non optimise a pris 374,905 s; l'import groupe de validation a pris 4,284 s et le workflow complet 24 s. Les plans utilises sont gratuits, donc le cout variable enregistre est `0,000000 $ CA`; le budget experimental expose reste fixe a `50 $ CA` par mois.
