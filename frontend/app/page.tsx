@@ -4,7 +4,11 @@ import type { CostItem, EventItem, SourceItem } from "./types";
 export const dynamic = "force-dynamic";
 
 const rawApiUrl = process.env.API_URL ?? "http://localhost:8000";
-const apiUrl = rawApiUrl.includes("://") ? rawApiUrl : `http://${rawApiUrl}`;
+const apiUrl = rawApiUrl.includes("://")
+  ? rawApiUrl
+  : process.env.RENDER && !rawApiUrl.includes(".") && !rawApiUrl.includes(":")
+    ? `https://${rawApiUrl}.onrender.com`
+    : `http://${rawApiUrl}`;
 
 async function loadData(): Promise<{
   events: EventItem[];
