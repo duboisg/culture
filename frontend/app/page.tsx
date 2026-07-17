@@ -89,7 +89,7 @@ export default async function Home() {
               <span className={`status status-${source.last_status}`} aria-hidden="true" />
               <span>
                 <strong>{source.name}</strong>
-                <small>{source.connector_type.toUpperCase()} · {formatSyncDate(source.last_synced_at)}</small>
+                <small>{source.connector_type.toUpperCase()} / {formatSyncDate(source.last_synced_at)}</small>
               </span>
               <span aria-hidden="true">&#8599;</span>
             </a>
@@ -99,7 +99,7 @@ export default async function Home() {
 
       <footer>
         <p>Un prototype ouvert sur sa provenance, ses limites et sa fraicheur.</p>
-        <span>Montreal · 2026</span>
+        <span>Montreal / 2026</span>
       </footer>
     </main>
   );
