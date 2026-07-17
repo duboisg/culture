@@ -1,2 +1,0 @@
-[console_scripts]
-culture-sync = app.cli:main
