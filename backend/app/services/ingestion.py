@@ -5,7 +5,7 @@ from time import monotonic
 
 import httpx
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
 from app.connectors.montreal_open_data import (
@@ -35,48 +35,52 @@ def ensure_montreal_source(session: Session) -> Source:
     return source
 
 
-def _upsert_event(session: Session, source: Source, item, observed_at: datetime) -> Event:
-    event = session.scalar(
-        select(Event).where(
-            Event.source_id == source.id,
-            Event.external_id == item.external_id,
-        )
-    )
-    if not event:
-        event = Event(
-            source=source,
-            external_id=item.external_id,
-            first_seen_at=observed_at,
-            last_seen_at=observed_at,
-            title=item.title,
-            event_url=item.event_url,
-        )
-        session.add(event)
-        session.flush()
+def _upsert_events(session: Session, source: Source, items, observed_at: datetime) -> None:
+    existing_events = session.scalars(
+        select(Event)
+        .where(Event.source_id == source.id)
+        .options(selectinload(Event.occurrences))
+    ).all()
+    events_by_external_id = {event.external_id: event for event in existing_events}
+    occurrence_keys = {
+        event.external_id: {
+            (occurrence.starts_on, occurrence.ends_on) for occurrence in event.occurrences
+        }
+        for event in existing_events
+    }
 
-    event.title = item.title
-    event.description = item.description
-    event.event_url = item.event_url
-    event.venue_name = item.venue_name
-    event.address = item.address
-    event.borough = item.borough
-    event.event_type = item.event_type
-    event.audience = item.audience
-    event.cost = item.cost
-    event.last_seen_at = observed_at
+    for item in items:
+        event = events_by_external_id.get(item.external_id)
+        if event is None:
+            event = Event(
+                source=source,
+                external_id=item.external_id,
+                first_seen_at=observed_at,
+                last_seen_at=observed_at,
+                title=item.title,
+                event_url=item.event_url,
+            )
+            session.add(event)
+            events_by_external_id[item.external_id] = event
+            occurrence_keys[item.external_id] = set()
 
-    occurrence = session.scalar(
-        select(EventOccurrence).where(
-            EventOccurrence.event_id == event.id,
-            EventOccurrence.starts_on == item.starts_on,
-            EventOccurrence.ends_on == item.ends_on,
-        )
-    )
-    if not occurrence:
-        session.add(
-            EventOccurrence(event=event, starts_on=item.starts_on, ends_on=item.ends_on)
-        )
-    return event
+        event.title = item.title
+        event.description = item.description
+        event.event_url = item.event_url
+        event.venue_name = item.venue_name
+        event.address = item.address
+        event.borough = item.borough
+        event.event_type = item.event_type
+        event.audience = item.audience
+        event.cost = item.cost
+        event.last_seen_at = observed_at
+
+        occurrence_key = (item.starts_on, item.ends_on)
+        if occurrence_key not in occurrence_keys[item.external_id]:
+            event.occurrences.append(
+                EventOccurrence(starts_on=item.starts_on, ends_on=item.ends_on)
+            )
+            occurrence_keys[item.external_id].add(occurrence_key)
 
 
 def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> CrawlRun:
@@ -115,8 +119,7 @@ def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> C
             content=payload,
             created_at=observed_at,
         )
-        for item in items:
-            _upsert_event(session, source, item, observed_at)
+        _upsert_events(session, source, items, observed_at)
 
         crawl.items_published = len(items)
         crawl.status = "success"
