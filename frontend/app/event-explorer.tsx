@@ -71,7 +71,7 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
   const [source, setSource] = useState("all");
   const [pricing, setPricing] = useState<PricingFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [timeWindow, setTimeWindow] = useState<TimeWindow>("today");
+  const [timeWindow, setTimeWindow] = useState<TimeWindow>("fortnight");
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase(locale));
   const dateFormatter = new Intl.DateTimeFormat(`${locale}-CA`, {
     weekday: "short", day: "numeric", month: "short", timeZone: "America/Toronto",
