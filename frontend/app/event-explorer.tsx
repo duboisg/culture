@@ -16,7 +16,7 @@ const copy = {
     placeholder: "concert, famille, musee...", borough: "Arrondissement", allBoroughs: "Tous",
     price: "Acces", allPrices: "Tous", free: "Gratuit", paid: "Payant", donation: "Contribution",
     unknown: "Prix inconnu", empty: "Aucun evenement ne correspond a ces filtres.", details: "Voir la fiche",
-    montreal: "Montreal", status: "Etat", allStatuses: "Tous", scheduled: "Confirme",
+    montreal: "Montreal", source: "Source", allSources: "Toutes", status: "Etat", allStatuses: "Tous", scheduled: "Confirme",
     cancelled: "Annule", postponed: "Reporte", unavailable: "Information indisponible",
   },
   en: {
@@ -25,7 +25,7 @@ const copy = {
     placeholder: "concert, family, museum...", borough: "Borough", allBoroughs: "All",
     price: "Admission", allPrices: "All", free: "Free", paid: "Paid", donation: "Donation",
     unknown: "Price unknown", empty: "No events match these filters.", details: "View event",
-    montreal: "Montreal", status: "Status", allStatuses: "All", scheduled: "Confirmed",
+    montreal: "Montreal", source: "Source", allSources: "All", status: "Status", allStatuses: "All", scheduled: "Confirmed",
     cancelled: "Cancelled", postponed: "Postponed", unavailable: "Information unavailable",
   },
 };
@@ -68,6 +68,7 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
   const text = copy[locale];
   const [query, setQuery] = useState("");
   const [borough, setBorough] = useState("all");
+  const [source, setSource] = useState("all");
   const [pricing, setPricing] = useState<PricingFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [timeWindow, setTimeWindow] = useState<TimeWindow>("today");
@@ -77,13 +78,18 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
   });
   const boroughs = Array.from(new Set(events.map((event) => event.borough).filter((value): value is string => Boolean(value))))
     .sort((a, b) => a.localeCompare(b, locale));
+  const sources = Array.from(
+    new Map(events.map((event) => [event.source_slug, event.source_name])).entries(),
+  ).sort(([, first], [, second]) => first.localeCompare(second, locale));
   const filtered = events.filter((event) => {
     const localized = localizeEvent(event, locale);
     const matchesPricing = pricing === "all" || event.pricing_type === pricing;
     const matchesStatus = status === "all" || event.status === status;
     const haystack = [localized.title, event.venue_name, localized.eventType, localized.audience]
       .filter(Boolean).join(" ").toLocaleLowerCase(locale);
-    return (borough === "all" || event.borough === borough) && matchesPricing && matchesStatus
+    return (borough === "all" || event.borough === borough)
+      && (source === "all" || event.source_slug === source)
+      && matchesPricing && matchesStatus
       && isInWindow(dayKey(event.starts_on), timeWindow)
       && (!deferredQuery || haystack.includes(deferredQuery));
   });
@@ -104,6 +110,7 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
         <div className="filters">
           <label><span>{text.filter}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text.placeholder} /></label>
           <label><span>{text.borough}</span><select value={borough} onChange={(event) => setBorough(event.target.value)}><option value="all">{text.allBoroughs}</option>{boroughs.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+          <label><span>{text.source}</span><select value={source} onChange={(event) => setSource(event.target.value)}><option value="all">{text.allSources}</option>{sources.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select></label>
           <label><span>{text.price}</span><select value={pricing} onChange={(event) => setPricing(event.target.value as PricingFilter)}><option value="all">{text.allPrices}</option><option value="free">{text.free}</option><option value="paid">{text.paid}</option></select></label>
           <label><span>{text.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}><option value="all">{text.allStatuses}</option><option value="scheduled">{text.scheduled}</option><option value="cancelled">{text.cancelled}</option><option value="postponed">{text.postponed}</option><option value="unavailable">{text.unavailable}</option></select></label>
         </div>
