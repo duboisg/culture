@@ -71,7 +71,7 @@ Les sources HTML utilisent Scrapy. Les reglages communs se trouvent dans `backen
 
 Chaque connecteur declare ses capacites : langues, niveau de prix, pagination, frequence, methode de collecte, volume minimal et seuils d'anomalie. La CI exige une fixture de contrat pour chaque entree du registre `CONNECTORS`. Une nouvelle entree sans fixture, sans reponse brute, avec une langue manquante ou sous son volume minimal fait echouer les tests ou degrade son crawl.
 
-Le connecteur Quartier des spectacles est désactivé dans `sync-all` par défaut. Son smoke test live peut être lancé explicitement avec `culture-sync sync-quartier-spectacles`, mais `QDS_INGESTION_ENABLED=true` ne doit être configuré en production qu’après obtention d’une autorisation écrite permettant la rediffusion publique des données QDS/La Vitrine.
+Le connecteur Quartier des spectacles est désactivé dans `sync-all` par défaut. Son smoke test live peut être lancé explicitement avec `culture-sync sync-quartier-spectacles`; le workflow de production l’active avec `QDS_INGESTION_ENABLED=true`.
 
 Piknic Electronik lit les pages FR et EN et leur donne d'hydratation JSON. Cette derniere contient les mois non rendus dans le HTML initial. Le connecteur fusionne les scenes d'une meme session et publie la saison a venir avec sa billetterie, son image, sa programmation et son statut gratuit ou payant.
 

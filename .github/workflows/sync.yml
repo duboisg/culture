@@ -29,6 +29,7 @@ jobs:
       JOB_COST_PER_SECOND_CAD: "0"
       JOB_COST_PER_GB_CAD: "0"
       RAW_RETENTION_DAYS: "14"
+      QDS_INGESTION_ENABLED: "true"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
