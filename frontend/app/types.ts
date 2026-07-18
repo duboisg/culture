@@ -11,6 +11,7 @@ export type EventItem = {
   event_type: string | null;
   audience: string | null;
   cost: string | null;
+  status: "scheduled" | "cancelled" | "postponed" | "unavailable";
   pricing_type: "free" | "paid" | "donation" | "unknown";
   price_min: string | null;
   price_max: string | null;

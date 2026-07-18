@@ -133,6 +133,10 @@ h2 { font-size: clamp(2.7rem, 6vw, 5.5rem); line-height: 0.95; letter-spacing: -
 .event-meta .price { background: var(--acid); }
 .event-meta .price-paid { background: var(--signal); color: white; }
 .event-meta .price-unknown { background: var(--paper-deep); }
+.event-meta .event-status { background: var(--signal); color: white; }
+.event-meta .status-postponed, .event-meta .status-unavailable { background: var(--ink); }
+.event-cancelled h4 { text-decoration: line-through; text-decoration-thickness: 2px; }
+.event-cancelled, .event-unavailable { border-color: var(--signal); }
 .event-card h4 { margin: 24px 0 8px; font-size: 1.55rem; line-height: 1.05; }
 .venue { font-weight: 700; font-size: 0.86rem; }
 .description { color: rgba(21,37,29,0.75); font-size: 0.88rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -178,6 +182,10 @@ footer p { margin: 0; }
 .detail-facts dd small { display: block; margin-top: 5px; font: 0.75rem/1.4 var(--sans); opacity: 0.65; }
 .price-text { color: var(--signal); font-weight: 800; }
 .price-text.price-free { color: var(--ink); }
+.detail-status { display: inline-block; margin-bottom: 24px; padding: 8px 10px; background: var(--signal); color: white; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.detail-status.status-postponed, .detail-status.status-unavailable { background: var(--ink); }
+.status-text { font-weight: 800; }
+.status-text.status-cancelled { color: var(--signal); }
 
 @media (max-width: 950px) {
   .hero { min-height: auto; grid-template-columns: 1fr; }

@@ -71,6 +71,8 @@ Les sources HTML utilisent Scrapy. Les reglages communs se trouvent dans `backen
 
 Piknic Electronik lit les pages FR et EN et leur donne d'hydratation JSON. Cette derniere contient les mois non rendus dans le HTML initial. Le connecteur fusionne les scenes d'une meme session et publie la saison a venir avec sa billetterie, son image, sa programmation et son statut gratuit ou payant.
 
+Les evenements ne sont jamais supprimes parce qu'ils disparaissent d'un crawl. Les titres Montreal explicitement prefixes ou suffixes par `annule` et ceux prefixes par `reporte` alimentent le statut structure correspondant. Une disparition sans signal explicite produit `unavailable`, ce qui conserve la fiche sans conclure a tort a une annulation.
+
 ## Contrainte d'entreprise
 
 Docker est inutilisable dans l'environnement de l'entreprise. Les fournisseurs capables de construire directement depuis le depot avec des runtimes Python et Node sont donc privilegies. D'autres mecanismes d'isolation ou d'execution distante restent admissibles s'ils sont accessibles et conformes aux politiques de l'entreprise.

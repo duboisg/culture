@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths:
       - .github/workflows/sync.yml
+      - backend/app/connectors/**
+      - backend/app/crawlers/**
+      - backend/app/services/ingestion.py
+      - backend/migrations/**
+      - pyproject.toml
   schedule:
     - cron: "17 9 * * *"
 

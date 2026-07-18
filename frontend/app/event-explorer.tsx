@@ -7,6 +7,7 @@ import type { EventItem } from "./types";
 
 type TimeWindow = "today" | "weekend" | "fortnight";
 type PricingFilter = "all" | "free" | "paid";
+type StatusFilter = "all" | EventItem["status"];
 
 const copy = {
   fr: {
@@ -15,7 +16,8 @@ const copy = {
     placeholder: "concert, famille, musee...", borough: "Arrondissement", allBoroughs: "Tous",
     price: "Acces", allPrices: "Tous", free: "Gratuit", paid: "Payant", donation: "Contribution",
     unknown: "Prix inconnu", empty: "Aucun evenement ne correspond a ces filtres.", details: "Voir la fiche",
-    montreal: "Montreal",
+    montreal: "Montreal", status: "Etat", allStatuses: "Tous", scheduled: "Confirme",
+    cancelled: "Annule", postponed: "Reporte", unavailable: "Information indisponible",
   },
   en: {
     eyebrow: "One window at a time", opportunities: "reasons to go out", period: "Displayed period",
@@ -23,7 +25,8 @@ const copy = {
     placeholder: "concert, family, museum...", borough: "Borough", allBoroughs: "All",
     price: "Admission", allPrices: "All", free: "Free", paid: "Paid", donation: "Donation",
     unknown: "Price unknown", empty: "No events match these filters.", details: "View event",
-    montreal: "Montreal",
+    montreal: "Montreal", status: "Status", allStatuses: "All", scheduled: "Confirmed",
+    cancelled: "Cancelled", postponed: "Postponed", unavailable: "Information unavailable",
   },
 };
 
@@ -66,6 +69,7 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
   const [query, setQuery] = useState("");
   const [borough, setBorough] = useState("all");
   const [pricing, setPricing] = useState<PricingFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [timeWindow, setTimeWindow] = useState<TimeWindow>("today");
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase(locale));
   const dateFormatter = new Intl.DateTimeFormat(`${locale}-CA`, {
@@ -76,9 +80,10 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
   const filtered = events.filter((event) => {
     const localized = localizeEvent(event, locale);
     const matchesPricing = pricing === "all" || event.pricing_type === pricing;
+    const matchesStatus = status === "all" || event.status === status;
     const haystack = [localized.title, event.venue_name, localized.eventType, localized.audience]
       .filter(Boolean).join(" ").toLocaleLowerCase(locale);
-    return (borough === "all" || event.borough === borough) && matchesPricing
+    return (borough === "all" || event.borough === borough) && matchesPricing && matchesStatus
       && isInWindow(dayKey(event.starts_on), timeWindow)
       && (!deferredQuery || haystack.includes(deferredQuery));
   });
@@ -100,6 +105,7 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
           <label><span>{text.filter}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text.placeholder} /></label>
           <label><span>{text.borough}</span><select value={borough} onChange={(event) => setBorough(event.target.value)}><option value="all">{text.allBoroughs}</option>{boroughs.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
           <label><span>{text.price}</span><select value={pricing} onChange={(event) => setPricing(event.target.value as PricingFilter)}><option value="all">{text.allPrices}</option><option value="free">{text.free}</option><option value="paid">{text.paid}</option></select></label>
+          <label><span>{text.status}</span><select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}><option value="all">{text.allStatuses}</option><option value="scheduled">{text.scheduled}</option><option value="cancelled">{text.cancelled}</option><option value="postponed">{text.postponed}</option><option value="unavailable">{text.unavailable}</option></select></label>
         </div>
       </div>
       {filtered.length === 0 ? <p className="empty">{text.empty}</p> : (
@@ -111,8 +117,8 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
                 {dayEvents.map((event) => {
                   const localized = localizeEvent(event, locale);
                   return (
-                    <article className="event-card" key={`${event.id}-${event.starts_on}`}>
-                      <div className="event-meta"><span className={`price price-${event.pricing_type}`}>{priceLabel(event, locale)}</span>{localized.eventType && <span>{localized.eventType}</span>}</div>
+                    <article className={`event-card event-${event.status}`} key={`${event.id}-${event.starts_on}`}>
+                      <div className="event-meta"><span className={`price price-${event.pricing_type}`}>{priceLabel(event, locale)}</span>{event.status !== "scheduled" && <span className={`event-status status-${event.status}`}>{text[event.status]}</span>}{localized.eventType && <span>{localized.eventType}</span>}</div>
                       <h4>{localized.title}</h4>
                       <p className="venue">{event.venue_name ?? event.borough ?? text.montreal}</p>
                       {localized.description && <p className="description">{localized.description}</p>}

@@ -87,6 +87,7 @@ class Event(Base):
     event_type: Mapped[str | None] = mapped_column(String(255), index=True)
     audience: Mapped[str | None] = mapped_column(String(255))
     cost: Mapped[str | None] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(20), default="scheduled", index=True)
     pricing_type: Mapped[str] = mapped_column(String(20), default="unknown", index=True)
     price_min: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     price_max: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

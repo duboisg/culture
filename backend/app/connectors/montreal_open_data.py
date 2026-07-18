@@ -35,6 +35,18 @@ def _parse_date(value: str | None) -> date | None:
         raise ConnectorError(f"Invalid event date: {cleaned}") from exc
 
 
+def _event_status(title: str) -> str:
+    normalized = _clean(title) or ""
+    normalized = normalized.casefold()
+    if normalized.startswith(("annule", "annulé", "[annule", "[annulé")) or normalized.endswith(
+        ("- annule", "- annulé")
+    ):
+        return "cancelled"
+    if normalized.startswith(("reporte", "reporté", "[reporte", "[reporté")):
+        return "postponed"
+    return "scheduled"
+
+
 def parse_events(
     payload: bytes,
     *,
@@ -86,6 +98,7 @@ def parse_events(
                 event_type=event_type,
                 audience=audience,
                 cost=cost,
+                status=_event_status(title),
                 pricing_type=pricing_type,
                 translations={
                     "fr": NormalizedTranslation(

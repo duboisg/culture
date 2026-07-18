@@ -87,6 +87,7 @@ def _event_summary(event: Event, occurrence: EventOccurrence, source: Source) ->
         event_type=event.event_type,
         audience=event.audience,
         cost=event.cost,
+        status=event.status,
         pricing_type=event.pricing_type,
         price_min=event.price_min,
         price_max=event.price_max,
@@ -132,10 +133,13 @@ def list_events(
     days: Annotated[int, Query(ge=1, le=31)] = 14,
     borough: str | None = None,
     pricing: Annotated[str, Query(pattern="^(all|free|paid|donation|unknown)$")] = "all",
+    status: Annotated[
+        str, Query(pattern="^(all|scheduled|cancelled|postponed|unavailable)$")
+    ] = "all",
     limit: Annotated[int, Query(ge=1, le=1500)] = 1500,
 ):
     first_day = from_date or date.today()
-    cache_key = (first_day, days, borough, pricing, limit)
+    cache_key = (first_day, days, borough, pricing, status, limit)
     response.headers["Cache-Control"] = "private, max-age=300"
     cached = event_cache.get(cache_key)
     if cached is not None:
@@ -156,6 +160,8 @@ def list_events(
         query = query.where(Event.borough == borough)
     if pricing != "all":
         query = query.where(Event.pricing_type == pricing)
+    if status != "all":
+        query = query.where(Event.status == status)
 
     events = [
         _event_summary(event, occurrence, source)

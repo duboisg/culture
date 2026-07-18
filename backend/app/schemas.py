@@ -37,6 +37,7 @@ class EventSummary(BaseModel):
     event_type: str | None
     audience: str | None
     cost: str | None
+    status: str
     pricing_type: str
     price_min: Decimal | None
     price_max: Decimal | None

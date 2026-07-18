@@ -93,7 +93,9 @@ def _upsert_events(session: Session, source: Source, items, observed_at: datetim
         for event in existing_events
     }
 
+    seen_external_ids: set[str] = set()
     for item in items:
+        seen_external_ids.add(item.external_id)
         event = events_by_external_id.get(item.external_id)
         if event is None:
             event = Event(
@@ -118,6 +120,7 @@ def _upsert_events(session: Session, source: Source, items, observed_at: datetim
         event.event_type = item.event_type
         event.audience = item.audience
         event.cost = item.cost
+        event.status = item.status
         event.pricing_type = item.pricing_type
         event.price_min = item.price_min
         event.price_max = item.price_max
@@ -145,6 +148,13 @@ def _upsert_events(session: Session, source: Source, items, observed_at: datetim
             )
             occurrence_keys[item.external_id].add(occurrence_key)
 
+    current_day = observed_at.date()
+    for event in existing_events:
+        if event.external_id in seen_external_ids:
+            continue
+        if any(occurrence.starts_on >= current_day for occurrence in event.occurrences):
+            event.status = "unavailable"
+
 
 def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> CrawlRun:
     settings = get_settings()
@@ -164,7 +174,11 @@ def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> C
         http_status = 200
         content_type = "text/csv"
         if payload is None:
-            with httpx.Client(timeout=30, follow_redirects=True) as client:
+            with httpx.Client(
+                timeout=30,
+                follow_redirects=True,
+                headers={"User-Agent": "CultureMontrealBot/0.1 (+https://github.com/duboisg/culture)"},
+            ) as client:
                 response = client.get(source.feed_url)
                 response.raise_for_status()
                 payload = response.content

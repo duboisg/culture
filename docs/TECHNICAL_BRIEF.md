@@ -129,4 +129,5 @@ Le socle ajoute egalement trois exigences absentes ou peu detaillees dans le bri
 - Render pour les deux services web et GitHub Actions pour la collecte quotidienne;
 - contenu evenement bilingue FR/EN avec repli explicite;
 - tarification structuree (`free`, `paid`, `donation`, `unknown`) et montants optionnels;
+- cycle de vie structure (`scheduled`, `cancelled`, `postponed`, `unavailable`) sans suppression silencieuse;
 - comptes, collections et recommandations reportes apres validation de la couverture.

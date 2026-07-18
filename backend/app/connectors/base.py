@@ -25,6 +25,7 @@ class NormalizedEvent:
     event_type: str | None
     audience: str | None
     cost: str | None
+    status: str = "scheduled"
     pricing_type: str = "unknown"
     price_min: str | None = None
     price_max: str | None = None
