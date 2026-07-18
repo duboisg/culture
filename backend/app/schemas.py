@@ -116,6 +116,46 @@ class SourceQualitySummary(BaseModel):
     fields: list[FieldComplianceSummary]
 
 
+class SourceOverlapPeerSummary(BaseModel):
+    source_slug: str
+    exact_candidate_count: int
+
+
+class SourceOverlapSummary(BaseModel):
+    source_slug: str
+    source_name: str
+    role: str
+    publication_priority: int
+    overlap_scope: str
+    rationale: str
+    event_count: int
+    exact_candidate_count: int
+    exact_candidate_percent: Decimal
+    incremental_count: int
+    peers: list[SourceOverlapPeerSummary]
+
+
+class ExactOverlapEventSummary(BaseModel):
+    event_id: int
+    source_slug: str
+    title: str
+    event_url: str
+
+
+class ExactOverlapGroupSummary(BaseModel):
+    canonical_key: str
+    starts_on: date
+    venue_name: str | None
+    events: list[ExactOverlapEventSummary]
+
+
+class OverlapAuditSummary(BaseModel):
+    matching_rule: str
+    automatic_merging_enabled: bool
+    sources: list[SourceOverlapSummary]
+    exact_groups: list[ExactOverlapGroupSummary]
+
+
 class IngestionIssueSummary(BaseModel):
     code: str
     severity: str

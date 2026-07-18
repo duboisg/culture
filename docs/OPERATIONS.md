@@ -84,12 +84,15 @@ Une occurrence conserve toujours `starts_on` et `ends_on` pour les evenements a 
 Les routes suivantes exigent `X-Admin-API-Key` :
 
 - `GET /api/quality/sources` : capacites, derniere execution, variation de volume, anomalies et conformite native de chaque champ par source;
+- `GET /api/quality/overlaps` : role, priorite, couverture incrementale et candidats exacts au chevauchement par source; cette route ne fusionne jamais les evenements;
 - `GET /api/crawls/{id}/records` : donnees extraites, origine de chaque champ et anomalies;
 - `GET /api/crawls/{id}/records?validation_status=quarantined` : elements refuses;
 - `GET /api/crawls/{id}/responses` : URL, langue, empreinte et apercu des reponses brutes;
 - `GET /api/costs` : consommation mensuelle estimee.
 
 Les origines possibles sont `native`, `missing`, `inferred`, `enriched` et `unparsed`. Une execution contenant un enregistrement invalide le met en quarantaine et suspend la detection des disparitions pour ce crawl afin d'eviter des changements de statut provoques par un parseur casse.
+
+Chaque connecteur actif doit aussi posseder une politique dans `app/ingestion/source_policy.py`. Une source directe a priorite sur un agregateur territorial. L'audit d'overlap est volontairement conservateur : il ne signale automatiquement que les evenements ayant exactement la meme cle canonique (titre normalise, date de debut et lieu). Les rapprochements approximatifs restent hors publication et doivent d'abord etre inspectes.
 
 ## Contrainte d'entreprise
 

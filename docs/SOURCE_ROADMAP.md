@@ -35,6 +35,8 @@ Priorités : `P0` infrastructure de couverture et sources à fort volume, `P1` g
 
 ## 3. Institutions, musées et grands espaces publics
 
+Avant de construire un connecteur de cette section, la source passe par une porte de qualification : `DIRECTE` si elle fait autorite sur son propre programme, `COMPLEMENTAIRE` si elle apporte une couverture nette mesurable, `CONTROLE` si elle sert surtout a detecter des manques, ou `DISQUALIFIEE` si elle n'expose pas un calendrier evenementiel suffisamment stable. Le connecteur n'est priorise que si son apport incremental, sa fraicheur ou sa qualite de donnees justifie son overlap avec les sources actives. L'overlap exact est mesure par `/api/quality/overlaps`; aucun rapprochement approximatif n'est publie automatiquement.
+
 | État | ID | P | Source | Couverture | Prix |
 |---|---|---:|---|---|---:|
 | [ ] | INS-001 | P0 | [Place des Arts](https://www.placedesarts.com/programmation) | Salles, festivals et producteurs résidents | B |

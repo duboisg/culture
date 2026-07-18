@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.cache import TTLCache
 from app.config import get_settings
 from app.db import get_db
+from app.ingestion.identity import event_identity_key
+from app.ingestion.source_policy import policy_for
 from app.middleware import (
     ApiRateLimitMiddleware,
     RequestTimeoutMiddleware,
@@ -23,9 +25,14 @@ from app.schemas import (
     EventOccurrenceSummary,
     EventSummary,
     EventTranslationSummary,
+    ExactOverlapEventSummary,
+    ExactOverlapGroupSummary,
     FieldComplianceSummary,
     IngestionIssueSummary,
+    OverlapAuditSummary,
     RawResponseAudit,
+    SourceOverlapPeerSummary,
+    SourceOverlapSummary,
     SourceQualitySummary,
     SourceRecordAudit,
     SourceSummary,
@@ -334,6 +341,111 @@ def list_source_quality(session: SessionDep):
             )
         )
     return summaries
+
+
+@app.get(
+    "/api/quality/overlaps",
+    response_model=OverlapAuditSummary,
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_source_overlaps(
+    session: SessionDep,
+    from_date: date | None = None,
+    days: Annotated[int, Query(ge=1, le=366)] = 180,
+    group_limit: Annotated[int, Query(ge=1, le=500)] = 100,
+):
+    first_day = from_date or date.today()
+    last_day = first_day + timedelta(days=days)
+    rows = session.execute(
+        select(Event, Source, EventOccurrence)
+        .join(Source, Source.id == Event.source_id)
+        .join(EventOccurrence, EventOccurrence.event_id == Event.id)
+        .where(
+            EventOccurrence.starts_on >= first_day,
+            EventOccurrence.starts_on <= last_day,
+        )
+    ).all()
+
+    events_by_key: dict[str, dict[int, tuple[Event, Source, date]]] = {}
+    event_ids_by_source: dict[str, set[int]] = {}
+    source_names: dict[str, str] = {}
+    for event, source, occurrence in rows:
+        event_ids_by_source.setdefault(source.slug, set()).add(event.id)
+        source_names[source.slug] = source.name
+        key = event_identity_key(event.title, occurrence.starts_on, event.venue_name)
+        events_by_key.setdefault(key, {})[event.id] = (event, source, occurrence.starts_on)
+
+    exact_groups = []
+    for key, events in events_by_key.items():
+        group = list(events.values())
+        if len({source.slug for _, source, _ in group}) > 1:
+            exact_groups.append((key, group))
+    exact_groups.sort(key=lambda item: (item[1][0][2], item[1][0][0].title.casefold()))
+
+    candidate_ids: dict[str, set[int]] = {slug: set() for slug in event_ids_by_source}
+    peer_counts: dict[str, dict[str, int]] = {slug: {} for slug in event_ids_by_source}
+    for _, group in exact_groups:
+        sources_in_group = {source.slug for _, source, _ in group}
+        for event, source, _ in group:
+            candidate_ids[source.slug].add(event.id)
+            for peer_slug in sources_in_group - {source.slug}:
+                peer_counts[source.slug][peer_slug] = (
+                    peer_counts[source.slug].get(peer_slug, 0) + 1
+                )
+
+    source_summaries = []
+    for slug in sorted(event_ids_by_source, key=lambda item: source_names[item].casefold()):
+        policy = policy_for(slug)
+        exact_count = len(candidate_ids[slug])
+        event_count = len(event_ids_by_source[slug])
+        source_summaries.append(
+            SourceOverlapSummary(
+                source_slug=slug,
+                source_name=source_names[slug],
+                role=policy.role,
+                publication_priority=policy.publication_priority,
+                overlap_scope=policy.overlap_scope,
+                rationale=policy.rationale,
+                event_count=event_count,
+                exact_candidate_count=exact_count,
+                exact_candidate_percent=(
+                    Decimal(exact_count) / Decimal(event_count) * 100
+                    if event_count
+                    else Decimal("0")
+                ),
+                incremental_count=event_count - exact_count,
+                peers=[
+                    SourceOverlapPeerSummary(
+                        source_slug=peer_slug,
+                        exact_candidate_count=count,
+                    )
+                    for peer_slug, count in sorted(peer_counts[slug].items())
+                ],
+            )
+        )
+
+    return OverlapAuditSummary(
+        matching_rule="exact normalized title + start date + venue",
+        automatic_merging_enabled=False,
+        sources=source_summaries,
+        exact_groups=[
+            ExactOverlapGroupSummary(
+                canonical_key=canonical_key,
+                starts_on=group[0][2],
+                venue_name=group[0][0].venue_name,
+                events=[
+                    ExactOverlapEventSummary(
+                        event_id=event.id,
+                        source_slug=source.slug,
+                        title=event.title,
+                        event_url=event.event_url,
+                    )
+                    for event, source, _ in group
+                ],
+            )
+            for canonical_key, group in exact_groups[:group_limit]
+        ],
+    )
 
 
 @app.get(

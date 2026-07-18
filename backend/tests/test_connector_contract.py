@@ -12,6 +12,7 @@ from app.ingestion.connectors import (
     QuartierSpectaclesConnector,
 )
 from app.ingestion.contracts import TRACKED_FIELDS, enforce_batch_contract
+from app.ingestion.source_policy import SOURCE_POLICIES
 
 
 def _montreal_batch():
@@ -101,6 +102,10 @@ CASES = {
 
 def test_every_registered_connector_has_a_contract_fixture() -> None:
     assert set(CASES) == set(CONNECTORS)
+
+
+def test_every_registered_connector_has_a_source_policy() -> None:
+    assert set(SOURCE_POLICIES) == set(CONNECTORS)
 
 
 @pytest.mark.parametrize("slug", sorted(CASES))

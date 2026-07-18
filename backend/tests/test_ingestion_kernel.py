@@ -12,7 +12,13 @@ from app.ingestion.contracts import (
     FieldOrigin,
     enforce_batch_contract,
 )
-from app.main import list_crawl_records, list_crawl_responses, list_events, list_source_quality
+from app.main import (
+    list_crawl_records,
+    list_crawl_responses,
+    list_events,
+    list_source_overlaps,
+    list_source_quality,
+)
 from app.models import (
     CrawlFieldMetric,
     Event,
@@ -21,7 +27,7 @@ from app.models import (
     SourceRecord,
 )
 from app.services.ingestion import run_connector, sync_montreal_events
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
@@ -256,3 +262,54 @@ def test_same_day_timed_occurrences_remain_distinct() -> None:
         )
         assert len(catalog) == 1
         assert catalog[0].starts_at.replace(tzinfo=UTC) == first.starts_at
+
+
+def test_overlap_audit_reports_exact_candidates_without_merging() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+
+    class DirectConnector(TestConnector):
+        definition = replace(
+            TestConnector.definition,
+            slug="piknic-electronik",
+            name="Piknic Electronik",
+        )
+
+        def collect(self) -> CollectionBatch:
+            return replace(
+                super().collect(),
+                records=(ExtractedRecord(event=_event("direct", "Shared event")),),
+            )
+
+    class AggregateConnector(DirectConnector):
+        definition = replace(
+            DirectConnector.definition,
+            slug="quartier-des-spectacles",
+            name="Quartier des spectacles",
+        )
+
+        def collect(self) -> CollectionBatch:
+            return replace(
+                super().collect(),
+                records=(ExtractedRecord(event=_event("aggregate", "Shared event")),),
+            )
+
+    with Session(engine) as session:
+        run_connector(session, DirectConnector())
+        run_connector(session, AggregateConnector())
+
+        audit = list_source_overlaps(
+            session,
+            from_date=date(2026, 7, 20),
+            days=1,
+            group_limit=10,
+        )
+
+        assert audit.automatic_merging_enabled is False
+        assert len(audit.exact_groups) == 1
+        assert {item.source_slug for item in audit.sources} == {
+            "piknic-electronik",
+            "quartier-des-spectacles",
+        }
+        assert all(item.exact_candidate_count == 1 for item in audit.sources)
+        assert session.scalar(select(func.count(Event.id))) == 2

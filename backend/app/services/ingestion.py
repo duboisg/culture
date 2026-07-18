@@ -26,6 +26,7 @@ from app.ingestion.contracts import (
     enforce_batch_contract,
     jsonable_event,
 )
+from app.ingestion.identity import event_identity_key
 from app.ingestion.validation import validate_event
 from app.models import (
     CrawlFieldMetric,
@@ -123,14 +124,11 @@ def _upsert_events(
             translations_by_external_id[item.external_id] = {}
 
         event.title = item.title
-        canonical_material = "|".join(
-            (
-                item.title.casefold().strip(),
-                item.starts_on.isoformat(),
-                (item.venue_name or "").casefold().strip(),
-            )
+        event.canonical_key = event_identity_key(
+            item.title,
+            item.starts_on,
+            item.venue_name,
         )
-        event.canonical_key = hashlib.sha256(canonical_material.encode()).hexdigest()
         event.description = item.description
         event.event_url = item.event_url
         event.venue_name = item.venue_name
