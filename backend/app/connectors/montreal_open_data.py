@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from ftfy import fix_text
 
-from app.connectors.base import ConnectorError, NormalizedEvent
+from app.connectors.base import ConnectorError, NormalizedEvent, NormalizedTranslation
 
 SOURCE_SLUG = "ville-montreal-evenements-publics"
 SOURCE_NAME = "Ville de Montreal - Evenements publics"
@@ -67,20 +67,35 @@ def parse_events(
             )
             if part
         ]
+        description = _clean(row.get("description"))
+        event_type = _clean(row.get("type_evenement"))
+        audience = _clean(row.get("public_cible"))
+        cost = _clean(row.get("cout"))
+        pricing_type = "free" if cost and "gratuit" in cost.lower() else "unknown"
         events.append(
             NormalizedEvent(
                 external_id=event_url,
                 title=title,
-                description=_clean(row.get("description")),
+                description=description,
                 starts_on=starts_on,
                 ends_on=ends_on,
                 event_url=event_url,
                 venue_name=_clean(row.get("titre_adresse")),
                 address=", ".join(address_parts) or None,
                 borough=_clean(row.get("arrondissement")),
-                event_type=_clean(row.get("type_evenement")),
-                audience=_clean(row.get("public_cible")),
-                cost=_clean(row.get("cout")),
+                event_type=event_type,
+                audience=audience,
+                cost=cost,
+                pricing_type=pricing_type,
+                translations={
+                    "fr": NormalizedTranslation(
+                        title=title,
+                        description=description,
+                        event_url=event_url,
+                        event_type=event_type,
+                        audience=audience,
+                    )
+                },
             )
         )
     return events

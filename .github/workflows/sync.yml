@@ -29,6 +29,6 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install .
+      - run: pip install ".[crawler]"
       - run: alembic upgrade head
-      - run: culture-sync sync-montreal
+      - run: culture-sync sync-all

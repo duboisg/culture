@@ -11,9 +11,26 @@ export type EventItem = {
   event_type: string | null;
   audience: string | null;
   cost: string | null;
+  pricing_type: "free" | "paid" | "donation" | "unknown";
+  price_min: string | null;
+  price_max: string | null;
+  price_currency: string | null;
+  ticket_url: string | null;
+  image_url: string | null;
+  translations: Record<string, {
+    title: string;
+    description: string | null;
+    event_url: string;
+    event_type: string | null;
+    audience: string | null;
+  }>;
   source_name: string;
   source_slug: string;
   synced_at: string;
+};
+
+export type EventDetailItem = EventItem & {
+  occurrences: Array<{ starts_on: string; ends_on: string | null }>;
 };
 
 export type SourceItem = {

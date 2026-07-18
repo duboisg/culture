@@ -8,7 +8,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 npm install
 .\.venv\Scripts\alembic upgrade head
-.\.venv\Scripts\culture-sync sync-montreal
+.\.venv\Scripts\culture-sync sync-all
 ```
 
 Lancer ensuite l'API et le frontend dans deux terminaux :
@@ -22,10 +22,10 @@ L'interface est disponible sur `http://localhost:3000`, l'API sur `http://localh
 
 ## Contrat du job distant
 
-Le service distant installe le projet Python depuis `pyproject.toml` avec `pip install .`, puis execute :
+Le job distant installe le projet et l'extra de crawling depuis `pyproject.toml` avec `pip install ".[crawler]"`, puis execute :
 
 ```text
-culture-sync sync-montreal
+culture-sync sync-all
 ```
 
 Variables requises :
@@ -63,7 +63,13 @@ Deploiement MVP actif :
 
 Le projet Supabase Free n'a pas d'echeance fixe connue et fournit actuellement 500 Mo de base par projet. Apres migration, la base occupe environ 13,1 Mo. Supabase peut suspendre un projet gratuit inactif; la synchronisation quotidienne maintient une activite reguliere et le projet peut sinon etre restaure depuis le tableau de bord.
 
-L'ancienne base PostgreSQL Render gratuite expire le 16 aout 2026. Elle n'est plus utilisee par l'API ni par GitHub Actions, mais reste disponible temporairement comme solution de repli jusqu'a validation durable de Supabase. Son expiration ne menace donc plus les donnees de production actives.
+L'ancienne base PostgreSQL Render a ete supprimee le 18 juillet 2026. Supabase est l'unique base active et le Blueprint Render ne contient que les services `culture-api` et `culture-web`.
+
+## Crawlers
+
+Les sources HTML utilisent Scrapy. Les reglages communs se trouvent dans `backend/app/crawlers/settings.py` : respect de `robots.txt`, delai inter-requetes, concurrence par domaine, retries, timeout et AutoThrottle. Chaque spider produit des `NormalizedEvent`; la fusion linguistique, la deduplication, la transaction Supabase et les metriques restent dans le service d'ingestion.
+
+Piknic Electronik lit les pages FR et EN et leur donne d'hydratation JSON. Cette derniere contient les mois non rendus dans le HTML initial. Le connecteur fusionne les scenes d'une meme session et publie la saison a venir avec sa billetterie, son image, sa programmation et son statut gratuit ou payant.
 
 ## Contrainte d'entreprise
 

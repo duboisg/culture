@@ -120,11 +120,13 @@ Ces ajustements ne remplacent pas silencieusement le brief. Ils constituent des 
 
 Le socle ajoute egalement trois exigences absentes ou peu detaillees dans le brief original : un pipeline CI/CD valide de bout en bout, l'execution des collectes sur une infrastructure distante et la mesure du cout par source. Elles font partie des criteres d'acceptation du MVP, et non d'un chantier d'exploitation ulterieur.
 
-## Decisions techniques encore ouvertes
+## Decisions techniques retenues
 
-- React/Next.js ou autre cadre frontend;
-- FastAPI/Scrapy ou NestJS et outils TypeScript;
-- API REST separee ou application web integree au debut;
-- Vercel, Cloudflare ou deploiement unifie;
-- Cron, file de taches ou autre ordonnanceur;
-- authentification et collections dans la premiere livraison ou dans la suivante.
+- Next.js pour le frontend et FastAPI pour l'API REST;
+- Scrapy comme socle des sources HTML, avec spiders isoles et reglages communs de politesse, retry et throttling;
+- objets normalises entre l'extraction et la persistence, sans ecriture directe en base depuis les spiders;
+- PostgreSQL Supabase comme base active;
+- Render pour les deux services web et GitHub Actions pour la collecte quotidienne;
+- contenu evenement bilingue FR/EN avec repli explicite;
+- tarification structuree (`free`, `paid`, `donation`, `unknown`) et montants optionnels;
+- comptes, collections et recommandations reportes apres validation de la couverture.

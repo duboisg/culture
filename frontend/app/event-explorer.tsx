@@ -1,31 +1,37 @@
 "use client";
 
+import Link from "next/link";
 import { useDeferredValue, useState } from "react";
+import { languageHref, localizeEvent, type Locale } from "./localization";
 import type { EventItem } from "./types";
 
-const dateFormatter = new Intl.DateTimeFormat("fr-CA", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  timeZone: "America/Toronto",
-});
-
-function dayKey(value: string) {
-  return value.slice(0, 10);
-}
-
-function formatDate(value: string) {
-  return dateFormatter.format(new Date(`${value}T12:00:00-04:00`));
-}
-
 type TimeWindow = "today" | "weekend" | "fortnight";
+type PricingFilter = "all" | "free" | "paid";
+
+const copy = {
+  fr: {
+    eyebrow: "Une fenetre a la fois", opportunities: "occasions de sortir", period: "Periode affichee",
+    today: "Aujourd'hui", weekend: "Ce week-end", fortnight: "14 jours", filter: "Filtrer",
+    placeholder: "concert, famille, musee...", borough: "Arrondissement", allBoroughs: "Tous",
+    price: "Acces", allPrices: "Tous", free: "Gratuit", paid: "Payant", donation: "Contribution",
+    unknown: "Prix inconnu", empty: "Aucun evenement ne correspond a ces filtres.", details: "Voir la fiche",
+    montreal: "Montreal",
+  },
+  en: {
+    eyebrow: "One window at a time", opportunities: "reasons to go out", period: "Displayed period",
+    today: "Today", weekend: "This weekend", fortnight: "14 days", filter: "Filter",
+    placeholder: "concert, family, museum...", borough: "Borough", allBoroughs: "All",
+    price: "Admission", allPrices: "All", free: "Free", paid: "Paid", donation: "Donation",
+    unknown: "Price unknown", empty: "No events match these filters.", details: "View event",
+    montreal: "Montreal",
+  },
+};
+
+function dayKey(value: string) { return value.slice(0, 10); }
 
 function torontoToday() {
   return new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: "America/Toronto",
+    year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Toronto",
   }).format(new Date());
 }
 
@@ -33,7 +39,6 @@ function isInWindow(value: string, window: TimeWindow) {
   const today = torontoToday();
   if (window === "today") return value === today;
   if (window === "fortnight") return true;
-
   const current = new Date(`${today}T12:00:00-04:00`);
   const day = current.getDay();
   const daysUntilSaturday = day === 6 ? 0 : day === 0 ? -1 : 6 - day;
@@ -44,97 +49,77 @@ function isInWindow(value: string, window: TimeWindow) {
   return value >= dayKey(saturday.toISOString()) && value <= dayKey(sunday.toISOString());
 }
 
-export function EventExplorer({ events }: { events: EventItem[] }) {
+function priceLabel(event: EventItem, locale: Locale) {
+  const text = copy[locale];
+  if (event.pricing_type === "free") return text.free;
+  if (event.price_min) {
+    const amount = new Intl.NumberFormat(`${locale}-CA`, {
+      style: "currency", currency: event.price_currency ?? "CAD",
+    }).format(Number(event.price_min));
+    return event.price_max && event.price_max !== event.price_min ? `${amount}+` : amount;
+  }
+  return text[event.pricing_type];
+}
+
+export function EventExplorer({ events, locale }: { events: EventItem[]; locale: Locale }) {
+  const text = copy[locale];
   const [query, setQuery] = useState("");
   const [borough, setBorough] = useState("all");
+  const [pricing, setPricing] = useState<PricingFilter>("all");
   const [timeWindow, setTimeWindow] = useState<TimeWindow>("today");
-  const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase("fr"));
-  const boroughs = Array.from(
-    new Set(events.map((event) => event.borough).filter((value): value is string => Boolean(value))),
-  ).sort((a, b) => a.localeCompare(b, "fr"));
-
-  const filtered = events.filter((event) => {
-    const matchesBorough = borough === "all" || event.borough === borough;
-    const haystack = [event.title, event.venue_name, event.event_type, event.audience]
-      .filter(Boolean)
-      .join(" ")
-      .toLocaleLowerCase("fr");
-    return (
-      matchesBorough &&
-      isInWindow(dayKey(event.starts_on), timeWindow) &&
-      (!deferredQuery || haystack.includes(deferredQuery))
-    );
+  const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase(locale));
+  const dateFormatter = new Intl.DateTimeFormat(`${locale}-CA`, {
+    weekday: "short", day: "numeric", month: "short", timeZone: "America/Toronto",
   });
-
+  const boroughs = Array.from(new Set(events.map((event) => event.borough).filter((value): value is string => Boolean(value))))
+    .sort((a, b) => a.localeCompare(b, locale));
+  const filtered = events.filter((event) => {
+    const localized = localizeEvent(event, locale);
+    const matchesPricing = pricing === "all" || event.pricing_type === pricing;
+    const haystack = [localized.title, event.venue_name, localized.eventType, localized.audience]
+      .filter(Boolean).join(" ").toLocaleLowerCase(locale);
+    return (borough === "all" || event.borough === borough) && matchesPricing
+      && isInWindow(dayKey(event.starts_on), timeWindow)
+      && (!deferredQuery || haystack.includes(deferredQuery));
+  });
   const groups = Map.groupBy(filtered, (event) => dayKey(event.starts_on));
 
   return (
     <section className="explorer" aria-labelledby="events-heading">
       <div className="explorer-heading">
         <div>
-          <p className="eyebrow">Une fenetre a la fois</p>
-          <h2 id="events-heading">{filtered.length} occasions de sortir</h2>
-          <div className="time-windows" aria-label="Periode affichee">
-            {([
-              ["today", "Aujourd'hui"],
-              ["weekend", "Ce week-end"],
-              ["fortnight", "14 jours"],
-            ] as const).map(([value, label]) => (
-              <button
-                className={timeWindow === value ? "active" : ""}
-                key={value}
-                onClick={() => setTimeWindow(value)}
-                type="button"
-              >
-                {label}
-              </button>
+          <p className="eyebrow">{text.eyebrow}</p>
+          <h2 id="events-heading">{filtered.length} {text.opportunities}</h2>
+          <div className="time-windows" aria-label={text.period}>
+            {([ ["today", text.today], ["weekend", text.weekend], ["fortnight", text.fortnight] ] as const).map(([value, label]) => (
+              <button className={timeWindow === value ? "active" : ""} key={value} onClick={() => setTimeWindow(value)} type="button">{label}</button>
             ))}
           </div>
         </div>
         <div className="filters">
-          <label>
-            <span>Filtrer</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="concert, famille, musee..."
-            />
-          </label>
-          <label>
-            <span>Arrondissement</span>
-            <select value={borough} onChange={(event) => setBorough(event.target.value)}>
-              <option value="all">Tous</option>
-              {boroughs.map((name) => (
-                <option key={name} value={name}>{name}</option>
-              ))}
-            </select>
-          </label>
+          <label><span>{text.filter}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text.placeholder} /></label>
+          <label><span>{text.borough}</span><select value={borough} onChange={(event) => setBorough(event.target.value)}><option value="all">{text.allBoroughs}</option>{boroughs.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+          <label><span>{text.price}</span><select value={pricing} onChange={(event) => setPricing(event.target.value as PricingFilter)}><option value="all">{text.allPrices}</option><option value="free">{text.free}</option><option value="paid">{text.paid}</option></select></label>
         </div>
       </div>
-
-      {filtered.length === 0 ? (
-        <p className="empty">Aucun evenement ne correspond a ces filtres.</p>
-      ) : (
+      {filtered.length === 0 ? <p className="empty">{text.empty}</p> : (
         <div className="event-days">
           {Array.from(groups.entries()).map(([date, dayEvents]) => (
             <section className="event-day" key={date}>
-              <h3>{formatDate(date)}</h3>
+              <h3>{dateFormatter.format(new Date(`${date}T12:00:00-04:00`))}</h3>
               <div className="event-grid">
-                {dayEvents.map((event) => (
-                  <article className="event-card" key={`${event.id}-${event.starts_on}`}>
-                    <div className="event-meta">
-                      {event.event_type && <span>{event.event_type}</span>}
-                      {event.cost && <span>{event.cost}</span>}
-                    </div>
-                    <h4>{event.title}</h4>
-                    <p className="venue">{event.venue_name ?? event.borough ?? "Montreal"}</p>
-                    {event.description && <p className="description">{event.description}</p>}
-                    <a href={event.event_url} target="_blank" rel="noreferrer">
-                      Voir a la source <span aria-hidden="true">&#8599;</span>
-                    </a>
-                  </article>
-                ))}
+                {dayEvents.map((event) => {
+                  const localized = localizeEvent(event, locale);
+                  return (
+                    <article className="event-card" key={`${event.id}-${event.starts_on}`}>
+                      <div className="event-meta"><span className={`price price-${event.pricing_type}`}>{priceLabel(event, locale)}</span>{localized.eventType && <span>{localized.eventType}</span>}</div>
+                      <h4>{localized.title}</h4>
+                      <p className="venue">{event.venue_name ?? event.borough ?? text.montreal}</p>
+                      {localized.description && <p className="description">{localized.description}</p>}
+                      <Link href={languageHref(`/events/${event.id}`, locale)}>{text.details} <span aria-hidden="true">&#8594;</span></Link>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           ))}

@@ -1,5 +1,14 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+
+
+@dataclass(frozen=True)
+class NormalizedTranslation:
+    title: str
+    description: str | None
+    event_url: str
+    event_type: str | None = None
+    audience: str | None = None
 
 
 @dataclass(frozen=True)
@@ -16,8 +25,14 @@ class NormalizedEvent:
     event_type: str | None
     audience: str | None
     cost: str | None
+    pricing_type: str = "unknown"
+    price_min: str | None = None
+    price_max: str | None = None
+    price_currency: str | None = None
+    ticket_url: str | None = None
+    image_url: str | None = None
+    translations: dict[str, NormalizedTranslation] = field(default_factory=dict)
 
 
 class ConnectorError(RuntimeError):
     pass
-

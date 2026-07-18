@@ -8,9 +8,9 @@ La direction produit et le perimetre du MVP sont decrits dans [docs/PROJECT_DIRE
 
 ## Etat
 
-Le projet est en phase de fondation. Le MVP commence volontairement par une seule source officielle, sans compte utilisateur ni recommandation. Son but est de valider la chaine complete avant d'elargir la couverture.
+Le projet est en phase de fondation. Le MVP couvre volontairement peu de sources, sans compte utilisateur ni recommandation. Son but est de valider la chaine complete avant d'elargir rapidement la couverture.
 
-La premiere tranche est executable : elle ingere le jeu de donnees officiel des evenements publics de la Ville de Montreal, conserve temporairement la source brute, normalise les evenements dans PostgreSQL sur Supabase et les sert dans une interface Next.js transparente.
+La premiere tranche est executable : elle ingere le jeu de donnees officiel des evenements publics de la Ville de Montreal et la programmation bilingue de Piknic Electronik avec Scrapy. Elle conserve temporairement les sources brutes, normalise les traductions et la tarification dans PostgreSQL sur Supabase, puis les sert dans une interface Next.js bilingue avec fiches evenement.
 
 - Interface publique : <https://culture-web-q1vc.onrender.com>
 - API protegee : <https://culture-api-wmrx.onrender.com> (`/health` reste public)

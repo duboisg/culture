@@ -87,6 +87,12 @@ class Event(Base):
     event_type: Mapped[str | None] = mapped_column(String(255), index=True)
     audience: Mapped[str | None] = mapped_column(String(255))
     cost: Mapped[str | None] = mapped_column(String(255))
+    pricing_type: Mapped[str] = mapped_column(String(20), default="unknown", index=True)
+    price_min: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    price_max: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    price_currency: Mapped[str | None] = mapped_column(String(3))
+    ticket_url: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -94,6 +100,25 @@ class Event(Base):
     occurrences: Mapped[list["EventOccurrence"]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
     )
+    translations: Mapped[list["EventTranslation"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+
+
+class EventTranslation(Base):
+    __tablename__ = "event_translations"
+    __table_args__ = (UniqueConstraint("event_id", "locale"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    locale: Mapped[str] = mapped_column(String(5))
+    title: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str | None] = mapped_column(Text)
+    event_url: Mapped[str] = mapped_column(Text)
+    event_type: Mapped[str | None] = mapped_column(String(255))
+    audience: Mapped[str | None] = mapped_column(String(255))
+
+    event: Mapped[Event] = relationship(back_populates="translations")
 
 
 class EventOccurrence(Base):

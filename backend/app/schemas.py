@@ -16,6 +16,14 @@ class SourceSummary(BaseModel):
     last_error: str | None
 
 
+class EventTranslationSummary(BaseModel):
+    title: str
+    description: str | None
+    event_url: str
+    event_type: str | None
+    audience: str | None
+
+
 class EventSummary(BaseModel):
     id: int
     title: str
@@ -29,9 +37,25 @@ class EventSummary(BaseModel):
     event_type: str | None
     audience: str | None
     cost: str | None
+    pricing_type: str
+    price_min: Decimal | None
+    price_max: Decimal | None
+    price_currency: str | None
+    ticket_url: str | None
+    image_url: str | None
+    translations: dict[str, EventTranslationSummary]
     source_name: str
     source_slug: str
     synced_at: datetime
+
+
+class EventOccurrenceSummary(BaseModel):
+    starts_on: date
+    ends_on: date | None
+
+
+class EventDetail(EventSummary):
+    occurrences: list[EventOccurrenceSummary]
 
 
 class CrawlSummary(BaseModel):
