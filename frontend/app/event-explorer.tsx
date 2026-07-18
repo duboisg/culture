@@ -121,10 +121,10 @@ export function EventExplorer({ events, locale }: { events: EventItem[]; locale:
             <section className="event-day" key={date}>
               <h3>{dateFormatter.format(new Date(`${date}T12:00:00-04:00`))}</h3>
               <div className="event-grid">
-                {dayEvents.map((event) => {
+                {dayEvents.map((event, index) => {
                   const localized = localizeEvent(event, locale);
                   return (
-                    <article className={`event-card event-${event.status}`} key={`${event.id}-${event.starts_on}`}>
+                    <article className={`event-card event-${event.status}`} key={`${event.id}-${event.starts_at ?? event.starts_on}-${index}`}>
                       <div className="event-meta"><span className={`price price-${event.pricing_type}`}>{priceLabel(event, locale)}</span>{event.status !== "scheduled" && <span className={`event-status status-${event.status}`}>{text[event.status]}</span>}{localized.eventType && <span>{localized.eventType}</span>}</div>
                       <h4>{localized.title}</h4>
                       <p className="venue">{event.venue_name ?? event.borough ?? text.montreal}</p>

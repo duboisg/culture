@@ -170,10 +170,16 @@ def list_events(
     if status != "all":
         query = query.where(Event.status == status)
 
-    events = [
-        _event_summary(event, occurrence, source)
-        for event, occurrence, source in session.execute(query)
-    ]
+    events_by_day = {}
+    for event, occurrence, source in session.execute(query):
+        key = (event.id, occurrence.starts_on)
+        current = events_by_day.get(key)
+        if current is None or (
+            occurrence.starts_at is not None
+            and (current.starts_at is None or occurrence.starts_at < current.starts_at)
+        ):
+            events_by_day[key] = _event_summary(event, occurrence, source)
+    events = list(events_by_day.values())
     event_cache.set(cache_key, events)
     return events
 

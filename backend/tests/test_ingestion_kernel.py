@@ -12,7 +12,7 @@ from app.ingestion.contracts import (
     FieldOrigin,
     enforce_batch_contract,
 )
-from app.main import list_crawl_records, list_crawl_responses, list_source_quality
+from app.main import list_crawl_records, list_crawl_responses, list_events, list_source_quality
 from app.models import (
     CrawlFieldMetric,
     Event,
@@ -23,6 +23,7 @@ from app.models import (
 from app.services.ingestion import run_connector, sync_montreal_events
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+from starlette.responses import Response
 
 
 def _event(external_id: str, title: str) -> NormalizedEvent:
@@ -242,3 +243,16 @@ def test_same_day_timed_occurrences_remain_distinct() -> None:
 
         assert crawl.status == "success"
         assert len(event.occurrences) == 2
+
+        catalog = list_events(
+            session,
+            Response(),
+            from_date=date(2026, 7, 20),
+            days=1,
+            borough=None,
+            pricing="all",
+            status="all",
+            limit=100,
+        )
+        assert len(catalog) == 1
+        assert catalog[0].starts_at.replace(tzinfo=UTC) == first.starts_at

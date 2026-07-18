@@ -4,6 +4,8 @@ export type EventItem = {
   description: string | null;
   starts_on: string;
   ends_on: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
   event_url: string;
   venue_name: string | null;
   address: string | null;
@@ -31,7 +33,12 @@ export type EventItem = {
 };
 
 export type EventDetailItem = EventItem & {
-  occurrences: Array<{ starts_on: string; ends_on: string | null }>;
+  occurrences: Array<{
+    starts_on: string;
+    ends_on: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
+  }>;
 };
 
 export type SourceItem = {
