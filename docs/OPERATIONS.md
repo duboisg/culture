@@ -31,6 +31,8 @@ culture-sync sync-montreal
 Variables requises :
 
 - `DATABASE_URL`;
+- `CULTURE_API_KEY`, partage uniquement entre le serveur Next.js et l'API;
+- `CULTURE_ADMIN_API_KEY`, reserve aux controles operationnels;
 - `JOB_COST_PER_SECOND_CAD`;
 - `JOB_COST_PER_GB_CAD`;
 - `RAW_RETENTION_DAYS` (14 en production).
@@ -46,9 +48,9 @@ Le deploiement cible doit fournir quatre composants natifs ou geres :
 3. service Node pour le frontend avec `npm ci`, `npm run build` et `npm run start`;
 4. job Python planifie quotidien avec la commande de synchronisation.
 
-Les migrations sont lancees avec `alembic upgrade head` avant le demarrage de l'API. Une verification apres deploiement doit appeler `/health`, executer le job et verifier `/api/sources`, `/api/events` et `/api/costs`.
+Les migrations sont lancees avec `alembic upgrade head` avant le demarrage de l'API. Une verification apres deploiement doit appeler `/health`, confirmer que les routes `/api/*` refusent les appels anonymes, executer le job et verifier les routes de donnees avec leur secret approprie.
 
-La configuration distante est decrite dans `render.yaml` : deux services web Render et une ancienne base PostgreSQL Render conservee temporairement comme solution de repli. La base active est un projet Supabase dedie; `DATABASE_URL` est un secret gere manuellement dans Render avec `sync: false`. Le job quotidien est defini dans `.github/workflows/sync.yml`; le secret GitHub `CULTURE_DATABASE_URL` contient la meme connexion Supabase.
+La configuration distante est decrite dans `render.yaml` : deux services web Render connectes a un projet Supabase dedie. `DATABASE_URL` et les secrets API sont geres manuellement dans Render avec `sync: false`. Le job quotidien est defini dans `.github/workflows/sync.yml`; le secret GitHub `CULTURE_DATABASE_URL` contient la meme connexion Supabase.
 
 Deploiement MVP actif :
 
@@ -69,6 +71,6 @@ Docker est inutilisable dans l'environnement de l'entreprise. Les fournisseurs c
 
 ## Cout
 
-Les tarifs du fournisseur doivent etre convertis en cout CAD par seconde d'execution et par gigaoctet transfere. Le prototype expose le cumul par `/api/costs`; les frais fixes de base de donnees et d'hebergement doivent etre suivis separement dans le tableau de facturation du fournisseur.
+Les tarifs du fournisseur doivent etre convertis en cout CAD par seconde d'execution et par gigaoctet transfere. Le cumul est accessible aux operations par `/api/costs` avec `X-Admin-API-Key`; les frais fixes de base de donnees et d'hebergement doivent etre suivis separement dans le tableau de facturation du fournisseur.
 
 Mesure du 18 juillet 2026 : 1 010 evenements extraits depuis 2,363 Mo et migres vers Supabase. Le premier import non optimise a pris 374,905 s; l'import groupe de validation a pris 4,284 s et le workflow complet 24 s. GitHub Actions, Supabase et les deux services Render restent sous leurs offres gratuites, donc le cout variable enregistre est `0,000000 $ CA`; le budget experimental expose reste fixe a `50 $ CA` par mois.

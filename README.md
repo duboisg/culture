@@ -13,7 +13,7 @@ Le projet est en phase de fondation. Le MVP commence volontairement par une seul
 La premiere tranche est executable : elle ingere le jeu de donnees officiel des evenements publics de la Ville de Montreal, conserve temporairement la source brute, normalise les evenements dans PostgreSQL sur Supabase et les sert dans une interface Next.js transparente.
 
 - Interface publique : <https://culture-web-q1vc.onrender.com>
-- API publique : <https://culture-api-wmrx.onrender.com>
+- API protegee : <https://culture-api-wmrx.onrender.com> (`/health` reste public)
 - Depot prive : <https://github.com/duboisg/culture>
 
 ## Demarrage local

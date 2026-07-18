@@ -25,12 +25,3 @@ export type SourceItem = {
   last_status: string;
   last_error: string | null;
 };
-
-export type CostItem = {
-  month: string;
-  monthly_budget_cad: string;
-  spent_cad: string;
-  budget_used_percent: string;
-  successful_runs: number;
-  cost_per_successful_run_cad: string;
-};

@@ -20,7 +20,11 @@ def normalize_database_url(database_url: str) -> str:
 
 def make_engine(database_url: str | None = None):
     url = normalize_database_url(database_url or get_settings().database_url)
-    kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
+    if url.startswith("sqlite"):
+        kwargs = {"connect_args": {"check_same_thread": False}}
+    else:
+        timeout = get_settings().db_statement_timeout_ms
+        kwargs = {"connect_args": {"options": f"-c statement_timeout={timeout}"}}
     return create_engine(url, pool_pre_ping=True, **kwargs)
 
 

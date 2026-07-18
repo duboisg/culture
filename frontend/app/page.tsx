@@ -1,6 +1,7 @@
 import { EventExplorer } from "./event-explorer";
-import type { CostItem, EventItem, SourceItem } from "./types";
+import type { EventItem, SourceItem } from "./types";
 
+export const revalidate = 300;
 export const dynamic = "force-dynamic";
 
 const rawApiUrl = process.env.API_URL ?? "http://localhost:8000";
@@ -13,25 +14,25 @@ const apiUrl = rawApiUrl.includes("://")
 async function loadData(): Promise<{
   events: EventItem[];
   sources: SourceItem[];
-  costs: CostItem | null;
 }> {
   try {
-    const [eventsResponse, sourcesResponse, costsResponse] = await Promise.all([
-      fetch(`${apiUrl}/api/events?days=14`, { cache: "no-store" }),
-      fetch(`${apiUrl}/api/sources`, { cache: "no-store" }),
-      fetch(`${apiUrl}/api/costs`, { cache: "no-store" }),
+    const apiKey = process.env.CULTURE_API_KEY;
+    if (!apiKey) throw new Error("CULTURE_API_KEY is not configured");
+    const request = { headers: { "X-API-Key": apiKey }, next: { revalidate: 300 } };
+    const [eventsResponse, sourcesResponse] = await Promise.all([
+      fetch(`${apiUrl}/api/events?days=14`, request),
+      fetch(`${apiUrl}/api/sources`, request),
     ]);
-    if (!eventsResponse.ok || !sourcesResponse.ok || !costsResponse.ok) {
+    if (!eventsResponse.ok || !sourcesResponse.ok) {
       throw new Error("Culture API returned an error");
     }
     return {
       events: await eventsResponse.json(),
       sources: await sourcesResponse.json(),
-      costs: await costsResponse.json(),
     };
   } catch (error) {
     console.error("Failed to load Culture API", error);
-    return { events: [], sources: [], costs: null };
+    return { events: [], sources: [] };
   }
 }
 
@@ -45,7 +46,7 @@ function formatSyncDate(value: string | null) {
 }
 
 export default async function Home() {
-  const { events, sources, costs } = await loadData();
+  const { events, sources } = await loadData();
   const healthySources = sources.filter((source) => source.last_status === "success").length;
 
   return (
@@ -79,12 +80,6 @@ export default async function Home() {
             Chaque fiche renvoie vers sa publication officielle. La sante du catalogue est
             publique : {healthySources} source{healthySources === 1 ? "" : "s"} a jour sur {sources.length}.
           </p>
-          {costs && (
-            <p className="cost-line">
-              <strong>{Number(costs.spent_cad).toFixed(4)} $ CA</strong> consommes ce mois-ci
-              sur un budget experimental de {Number(costs.monthly_budget_cad).toFixed(0)} $.
-            </p>
-          )}
         </div>
         <div className="source-list">
           {sources.length === 0 ? (
