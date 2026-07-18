@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
 from app.crawlers.runner import SpiderJob, crawl_spiders
-from app.ingestion.connectors import CONNECTORS, MontrealConnector, PiknicConnector
+from app.ingestion.connectors import (
+    CONNECTORS,
+    MontrealConnector,
+    PiknicConnector,
+    QuartierSpectaclesConnector,
+)
 from app.ingestion.contracts import (
     TRACKED_FIELDS,
     CollectionBatch,
@@ -439,8 +444,17 @@ def sync_piknic_events(session: Session) -> CrawlRun:
     return run_connector(session, PiknicConnector())
 
 
+def sync_quartier_spectacles_events(session: Session) -> CrawlRun:
+    return run_connector(session, QuartierSpectaclesConnector())
+
+
 def sync_all_events(session: Session) -> list[CrawlRun]:
-    connectors = [factory() for factory in CONNECTORS.values()]
+    settings = get_settings()
+    connectors = [
+        factory()
+        for factory in CONNECTORS.values()
+        if factory is not QuartierSpectaclesConnector or settings.qds_ingestion_enabled
+    ]
     regular = [connector for connector in connectors if not isinstance(connector, ScrapyConnector)]
     scrapy_connectors = [
         connector for connector in connectors if isinstance(connector, ScrapyConnector)

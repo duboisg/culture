@@ -71,6 +71,8 @@ Les sources HTML utilisent Scrapy. Les reglages communs se trouvent dans `backen
 
 Chaque connecteur declare ses capacites : langues, niveau de prix, pagination, frequence, methode de collecte, volume minimal et seuils d'anomalie. La CI exige une fixture de contrat pour chaque entree du registre `CONNECTORS`. Une nouvelle entree sans fixture, sans reponse brute, avec une langue manquante ou sous son volume minimal fait echouer les tests ou degrade son crawl.
 
+Le connecteur Quartier des spectacles est désactivé dans `sync-all` par défaut. Son smoke test live peut être lancé explicitement avec `culture-sync sync-quartier-spectacles`, mais `QDS_INGESTION_ENABLED=true` ne doit être configuré en production qu’après obtention d’une autorisation écrite permettant la rediffusion publique des données QDS/La Vitrine.
+
 Piknic Electronik lit les pages FR et EN et leur donne d'hydratation JSON. Cette derniere contient les mois non rendus dans le HTML initial. Le connecteur fusionne les scenes d'une meme session et publie la saison a venir avec sa billetterie, son image, sa programmation et son statut gratuit ou payant.
 
 Les evenements ne sont jamais supprimes parce qu'ils disparaissent d'un crawl. Les titres Montreal explicitement prefixes ou suffixes par `annule` et ceux prefixes par `reporte` alimentent le statut structure correspondant. Une disparition sans signal explicite produit `unavailable`, ce qui conserve la fiche sans conclure a tort a une annulation. Une erreur d'extraction, une langue manquante, une mise en quarantaine ou une chute de volume au-dela du seuil suspend cette detection pour le crawl concerne.

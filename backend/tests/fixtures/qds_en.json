@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "nbHits": 2,
+      "hits": [
+        {
+          "objectID": "9001",
+          "craft_identifier": 8001,
+          "startDate": 1784592000,
+          "endDate": 1784599200,
+          "audiences": ["All audiences"],
+          "vitrineMainCategory": ["Music"],
+          "vitrineEventMainLocation": ["Club Soda"],
+          "vitrineIsFree": false,
+          "vitrinePrice": {"amount": "2550", "currency": "CAD"},
+          "vitrineMinimalPrice": {"amount": "2000", "currency": "CAD"},
+          "reservationLink": "https://tickets.example/qds-9001",
+          "description": "<p>A bilingual <strong>concert</strong>.</p>",
+          "image": [{"url": "https://cms.quartierdesspectacles.com/files/test.jpg"}],
+          "title": "Quartier Concert",
+          "language": "en",
+          "uri": "activities-and-events/concert-du-quartier",
+          "localAlert": null,
+          "vitrineCta": null
+        },
+        {
+          "objectID": "9002",
+          "craft_identifier": 8002,
+          "startDate": 1784673000,
+          "endDate": 1784678400,
+          "audiences": ["Families"],
+          "vitrineMainCategory": ["Dance"],
+          "vitrineEventMainLocation": ["Esplanade Tranquille"],
+          "vitrineIsFree": true,
+          "vitrinePrice": null,
+          "vitrineMinimalPrice": null,
+          "reservationLink": null,
+          "description": "<p>This performance is cancelled.</p>",
+          "image": [],
+          "title": "Outdoor dance",
+          "language": "en",
+          "uri": "activities-and-events/danse-en-plein-air",
+          "localAlert": {"message": "Event cancelled"},
+          "vitrineCta": null
+        }
+      ]
+    }
+  ]
+}

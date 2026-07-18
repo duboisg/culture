@@ -1,9 +1,16 @@
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from app.connectors.base import NormalizedEvent, NormalizedTranslation
 from app.crawlers.runner import CrawlOutput
-from app.ingestion.connectors import CONNECTORS, MontrealConnector, PiknicConnector
+from app.ingestion.connectors import (
+    CONNECTORS,
+    MontrealConnector,
+    PiknicConnector,
+    QuartierSpectaclesConnector,
+)
 from app.ingestion.contracts import TRACKED_FIELDS, enforce_batch_contract
 
 
@@ -67,9 +74,28 @@ def _piknic_batch():
     return PiknicConnector().batch_from_output(output)
 
 
+def _qds_payload(locale: str) -> bytes:
+    fixture = Path(__file__).parent / "fixtures" / f"qds_{locale}.json"
+    data = json.loads(fixture.read_bytes())
+    template = data["results"][0]["hits"][0]
+    data["results"][0]["hits"] = [
+        {**template, "objectID": str(9000 + index), "startDate": template["startDate"] + index}
+        for index in range(100)
+    ]
+    data["results"][0]["nbHits"] = 100
+    return json.dumps(data).encode()
+
+
+def _qds_batch():
+    return QuartierSpectaclesConnector(
+        payloads={locale: _qds_payload(locale) for locale in ("fr", "en")}
+    ).collect()
+
+
 CASES = {
     MontrealConnector.definition.slug: _montreal_batch,
     PiknicConnector.definition.slug: _piknic_batch,
+    QuartierSpectaclesConnector.definition.slug: _qds_batch,
 }
 
 

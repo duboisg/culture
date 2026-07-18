@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     api_max_response_bytes: int = 5_000_000
     api_request_timeout_seconds: float = 10.0
     db_statement_timeout_ms: int = 5_000
+    qds_ingestion_enabled: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -26,7 +26,7 @@ Priorités : `P0` infrastructure de couverture et sources à fort volume, `P1` g
 | [x] | PUB-001 | P0 | [Ville de Montréal - événements](https://montreal.ca/evenements) | Culture, bibliothèques, arrondissements, parcs et loisirs | M |
 | [x] | FES-001 | P0 | [Piknic Électronik](https://piknicelectronik.com/) | Festival et programmation musicale | D |
 | [ ] | DISC-001 | P0 | [Tourisme Montréal](https://www.mtl.org/fr/quoi-faire/festivals-et-evenements) | Contrôle transversal et découverte des manques | M |
-| [ ] | DISC-002 | P0 | [Quartier des spectacles](https://www.quartierdesspectacles.com/fr/programmation/) | Contrôle du centre-ville culturel | M |
+| [ ] | DISC-002 | P0 | [Quartier des spectacles](https://www.quartierdesspectacles.com/fr/calendrier) | Connecteur validé localement; activation publique suspendue à l’autorisation de diffusion | D |
 | [ ] | DISC-003 | P0 | [La Vitrine](https://www.lavitrine.com/) | Contrôle culture et billetterie | B |
 | [ ] | DISC-004 | P1 | [Conseil des arts de Montréal - CAM en tournée](https://www.artsmontreal.org/fr/programmes/cam-en-tournee) | Diffusion dans les quartiers | M |
 | [ ] | DISC-005 | P2 | [Cult MTL - événements](https://cultmtl.com/events/) | Découverte éditoriale anglophone | M |

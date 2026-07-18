@@ -18,6 +18,25 @@ from app.connectors.piknic_electronik import SOURCE_HOMEPAGE as PIKNIC_SOURCE_HO
 from app.connectors.piknic_electronik import SOURCE_NAME as PIKNIC_SOURCE_NAME
 from app.connectors.piknic_electronik import SOURCE_SLUG as PIKNIC_SOURCE_SLUG
 from app.connectors.piknic_electronik import merge_locale_events
+from app.connectors.quartier_spectacles import (
+    ALGOLIA_APPLICATION_ID,
+    ALGOLIA_ENDPOINT,
+    ALGOLIA_SEARCH_KEY,
+    build_query_payload,
+)
+from app.connectors.quartier_spectacles import (
+    CONNECTOR_VERSION as QDS_CONNECTOR_VERSION,
+)
+from app.connectors.quartier_spectacles import SOURCE_CALENDARS as QDS_SOURCE_CALENDARS
+from app.connectors.quartier_spectacles import SOURCE_HOMEPAGE as QDS_SOURCE_HOMEPAGE
+from app.connectors.quartier_spectacles import SOURCE_NAME as QDS_SOURCE_NAME
+from app.connectors.quartier_spectacles import SOURCE_SLUG as QDS_SOURCE_SLUG
+from app.connectors.quartier_spectacles import (
+    merge_locale_events as merge_qds_locale_events,
+)
+from app.connectors.quartier_spectacles import (
+    parse_response as parse_qds_response,
+)
 from app.ingestion.contracts import (
     CollectedResponse,
     CollectionBatch,
@@ -193,7 +212,112 @@ class PiknicConnector:
         return CollectionBatch(responses=responses, records=records, issues=issues)
 
 
+@dataclass
+class QuartierSpectaclesConnector:
+    payloads: dict[str, bytes] | None = None
+
+    definition = ConnectorDefinition(
+        slug=QDS_SOURCE_SLUG,
+        name=QDS_SOURCE_NAME,
+        homepage_url=QDS_SOURCE_HOMEPAGE,
+        feed_url=ALGOLIA_ENDPOINT,
+        connector_type="algolia-json",
+        version=QDS_CONNECTOR_VERSION,
+        capabilities=ConnectorCapabilities(
+            locales=("fr", "en"),
+            pricing="exact",
+            pagination="28-day-windows",
+            expected_min_records=100,
+            frequency_minutes=1440,
+            collection_method="http",
+            volume_baseline_min=100,
+        ),
+    )
+
+    def collect(self) -> CollectionBatch:
+        responses = []
+        localized_events = []
+        issues = []
+        payloads = self.payloads or {}
+        for locale in QDS_SOURCE_CALENDARS:
+            payload = payloads.get(locale)
+            status = 200
+            content_type = "application/json"
+            if payload is None:
+                with httpx.Client(
+                    timeout=60,
+                    follow_redirects=True,
+                    headers={
+                        "User-Agent": USER_AGENT,
+                        "X-Algolia-Application-Id": ALGOLIA_APPLICATION_ID,
+                        "X-Algolia-API-Key": ALGOLIA_SEARCH_KEY,
+                    },
+                ) as client:
+                    response = client.post(
+                        ALGOLIA_ENDPOINT,
+                        json=build_query_payload(locale),
+                    )
+                    response.raise_for_status()
+                    payload = response.content
+                    status = response.status_code
+                    content_type = response.headers.get("content-type", content_type)
+            responses.append(
+                CollectedResponse(
+                    url=f"{ALGOLIA_ENDPOINT}#{locale}",
+                    status=status,
+                    content_type=content_type,
+                    body=payload,
+                    locale=locale,
+                )
+            )
+            try:
+                localized_events.append(parse_qds_response(payload, locale=locale))
+            except Exception as exc:
+                localized_events.append([])
+                issues.append(
+                    RecordIssue(
+                        code="extraction_failed",
+                        message=f"QDS {locale} parser failed: {exc}",
+                    )
+                )
+
+        merged_events = merge_qds_locale_events(*localized_events)
+        if not merged_events and not issues:
+            issues.append(
+                RecordIssue(
+                    code="empty_extraction",
+                    message="QDS source returned no upcoming events",
+                )
+            )
+        records = tuple(
+            ExtractedRecord(
+                event=event,
+                field_origins={
+                    "address": FieldOrigin.MISSING,
+                    "borough": FieldOrigin.INFERRED,
+                    "organizer": FieldOrigin.MISSING,
+                    "coordinates": FieldOrigin.MISSING,
+                    "status": (
+                        FieldOrigin.INFERRED
+                        if event.status == "scheduled"
+                        else FieldOrigin.NATIVE
+                    ),
+                    "price_text": (
+                        FieldOrigin.INFERRED if event.cost else FieldOrigin.MISSING
+                    ),
+                },
+            )
+            for event in merged_events
+        )
+        return CollectionBatch(
+            responses=tuple(responses),
+            records=records,
+            issues=tuple(issues),
+        )
+
+
 CONNECTORS = {
     MontrealConnector.definition.slug: MontrealConnector,
     PiknicConnector.definition.slug: PiknicConnector,
+    QuartierSpectaclesConnector.definition.slug: QuartierSpectaclesConnector,
 }
