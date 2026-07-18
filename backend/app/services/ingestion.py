@@ -1,10 +1,10 @@
 import hashlib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from time import monotonic
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
@@ -17,6 +17,12 @@ from app.connectors.montreal_open_data import (
     parse_events,
 )
 from app.models import CrawlRun, Event, EventOccurrence, RawDocument, Source
+
+
+def prune_raw_documents(session: Session, *, retention_days: int, now: datetime) -> int:
+    cutoff = now - timedelta(days=retention_days)
+    result = session.execute(delete(RawDocument).where(RawDocument.created_at < cutoff))
+    return result.rowcount
 
 
 def ensure_montreal_source(session: Session) -> Source:
@@ -120,6 +126,11 @@ def sync_montreal_events(session: Session, *, payload: bytes | None = None) -> C
             created_at=observed_at,
         )
         _upsert_events(session, source, items, observed_at)
+        prune_raw_documents(
+            session,
+            retention_days=settings.raw_retention_days,
+            now=observed_at,
+        )
 
         crawl.items_published = len(items)
         crawl.status = "success"

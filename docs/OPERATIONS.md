@@ -32,9 +32,10 @@ Variables requises :
 
 - `DATABASE_URL`;
 - `JOB_COST_PER_SECOND_CAD`;
-- `JOB_COST_PER_GB_CAD`.
+- `JOB_COST_PER_GB_CAD`;
+- `RAW_RETENTION_DAYS` (14 en production).
 
-Le job retourne un code non nul en cas d'echec. Son execution cree toujours un `CrawlRun`, conserve la reponse brute en cas de succes et calcule son cout estime.
+Le job retourne un code non nul en cas d'echec. Son execution cree toujours un `CrawlRun`, conserve la reponse brute en cas de succes et calcule son cout estime. Les reponses brutes de plus de 14 jours sont supprimees apres une ingestion reussie; les evenements normalises et l'historique des executions restent conserves.
 
 ## Deploiement
 
@@ -47,17 +48,20 @@ Le deploiement cible doit fournir quatre composants natifs ou geres :
 
 Les migrations sont lancees avec `alembic upgrade head` avant le demarrage de l'API. Une verification apres deploiement doit appeler `/health`, executer le job et verifier `/api/sources`, `/api/events` et `/api/costs`.
 
-La premiere configuration distante est decrite dans `render.yaml` : deux services web natifs et une base PostgreSQL. Le job quotidien est defini dans `.github/workflows/sync.yml`; le secret GitHub `CULTURE_DATABASE_URL` doit contenir l'URL externe de la base Render.
+La configuration distante est decrite dans `render.yaml` : deux services web Render et une ancienne base PostgreSQL Render conservee temporairement comme solution de repli. La base active est un projet Supabase dedie; `DATABASE_URL` est un secret gere manuellement dans Render avec `sync: false`. Le job quotidien est defini dans `.github/workflows/sync.yml`; le secret GitHub `CULTURE_DATABASE_URL` contient la meme connexion Supabase.
 
 Deploiement MVP actif :
 
 - frontend : `https://culture-web-q1vc.onrender.com`;
 - API : `https://culture-api-wmrx.onrender.com`;
+- base active : Supabase Free, region Canada Central, projet `culture`;
 - parsing : GitHub Actions, tous les jours a `09:17 UTC`, lancement manuel et test lors d'une modification du workflow;
 - region Render : Ohio;
 - plans : gratuits, sans carte ni achat.
 
-Les plans gratuits servent uniquement a valider le pipeline. La base PostgreSQL gratuite de ce deploiement expire le 16 aout 2026 et sera supprimee sans mise a niveau. Avant cette echeance, les metriques recueillies doivent permettre de choisir entre suppression du prototype et passage a une base payante.
+Le projet Supabase Free n'a pas d'echeance fixe connue et fournit actuellement 500 Mo de base par projet. Apres migration, la base occupe environ 13,1 Mo. Supabase peut suspendre un projet gratuit inactif; la synchronisation quotidienne maintient une activite reguliere et le projet peut sinon etre restaure depuis le tableau de bord.
+
+L'ancienne base PostgreSQL Render gratuite expire le 16 aout 2026. Elle n'est plus utilisee par l'API ni par GitHub Actions, mais reste disponible temporairement comme solution de repli jusqu'a validation durable de Supabase. Son expiration ne menace donc plus les donnees de production actives.
 
 ## Contrainte d'entreprise
 
@@ -67,4 +71,4 @@ Docker est inutilisable dans l'environnement de l'entreprise. Les fournisseurs c
 
 Les tarifs du fournisseur doivent etre convertis en cout CAD par seconde d'execution et par gigaoctet transfere. Le prototype expose le cumul par `/api/costs`; les frais fixes de base de donnees et d'hebergement doivent etre suivis separement dans le tableau de facturation du fournisseur.
 
-Mesure du 17 juillet 2026 : 1 010 evenements extraits depuis 2,363 Mo. Le premier import non optimise a pris 374,905 s; l'import groupe de validation a pris 4,284 s et le workflow complet 24 s. Les plans utilises sont gratuits, donc le cout variable enregistre est `0,000000 $ CA`; le budget experimental expose reste fixe a `50 $ CA` par mois.
+Mesure du 18 juillet 2026 : 1 010 evenements extraits depuis 2,363 Mo et migres vers Supabase. Le premier import non optimise a pris 374,905 s; l'import groupe de validation a pris 4,284 s et le workflow complet 24 s. GitHub Actions, Supabase et les deux services Render restent sous leurs offres gratuites, donc le cout variable enregistre est `0,000000 $ CA`; le budget experimental expose reste fixe a `50 $ CA` par mois.

@@ -16,13 +16,13 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: culture-db
-          property: connectionString
+        sync: false
       - key: PYTHON_VERSION
         value: 3.13.4
       - key: MONTHLY_BUDGET_CAD
         value: 50
+      - key: RAW_RETENTION_DAYS
+        value: 14
     buildFilter:
       paths:
         - backend/**
