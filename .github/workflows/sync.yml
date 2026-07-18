@@ -9,6 +9,7 @@ on:
       - .github/workflows/sync.yml
       - backend/app/connectors/**
       - backend/app/crawlers/**
+      - backend/app/ingestion/**
       - backend/app/services/ingestion.py
       - backend/migrations/**
       - pyproject.toml

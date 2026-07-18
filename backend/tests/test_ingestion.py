@@ -2,13 +2,13 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.db import Base
-from app.models import CrawlRun, RawDocument, Source
-from app.services.ingestion import prune_raw_documents
+from app.models import CrawlRun, RawResponse, Source
+from app.services.ingestion import prune_raw_responses
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 
-def test_prune_raw_documents_keeps_recent_payloads_and_crawl_history() -> None:
+def test_prune_raw_responses_keeps_recent_payloads_and_crawl_history() -> None:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     now = datetime(2026, 7, 18, tzinfo=UTC)
@@ -32,18 +32,21 @@ def test_prune_raw_documents_keeps_recent_payloads_and_crawl_history() -> None:
                 connector_version="test",
                 estimated_cost_cad=Decimal("0"),
             )
-            crawl.raw_document = RawDocument(
+            crawl.raw_responses.append(RawResponse(
+                url="https://example.com/events.csv",
+                locale=None,
+                http_status=200,
                 content_type="text/csv",
                 sha256=str(age_days).zfill(64),
                 content=b"payload",
-                created_at=now - timedelta(days=age_days),
-            )
+                fetched_at=now - timedelta(days=age_days),
+            ))
             session.add(crawl)
         session.commit()
 
-        deleted = prune_raw_documents(session, retention_days=14, now=now)
+        deleted = prune_raw_responses(session, retention_days=14, now=now)
         session.commit()
 
         assert deleted == 1
-        assert len(session.scalars(select(RawDocument)).all()) == 2
+        assert len(session.scalars(select(RawResponse)).all()) == 2
         assert len(session.scalars(select(CrawlRun)).all()) == 3

@@ -227,8 +227,8 @@ Ces seuils sont des hypotheses de travail. Ils devront etre ajustes avec des don
 
 ### Etape 0 - Cartographier
 
-- constituer une liste de 30 sources montrant des formats et tailles varies;
-- en selectionner 10 a 20 pour le prototype;
+- maintenir la checklist priorisee dans `docs/SOURCE_ROADMAP.md`;
+- executer d'abord sa vague A de 15 sources representatives;
 - definir le schema canonique et les regles de publication;
 - noter manuellement les cas difficiles avant de coder la deduplication.
 

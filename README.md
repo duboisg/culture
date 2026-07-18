@@ -4,7 +4,7 @@ Culture aide les Montrealais a ne plus rater les sorties qui meritent leur temps
 
 Le projet commence par un registre transparent et fiable des sources culturelles officielles de Montreal. Il collecte leurs evenements, les normalise, montre leur provenance et rend visible la sante de chaque source. Cette couche de donnees servira ensuite a construire un agent culturel personnel capable de filtrer, anticiper et recommander avec parcimonie.
 
-La direction produit et le perimetre du MVP sont decrits dans [docs/PROJECT_DIRECTION.md](docs/PROJECT_DIRECTION.md). Le [brief technique issu de la conversation](docs/TECHNICAL_BRIEF.md) est conserve separement, avec les arbitrages qui restent a confirmer.
+La direction produit et le perimetre du MVP sont decrits dans [docs/PROJECT_DIRECTION.md](docs/PROJECT_DIRECTION.md). La [feuille de route des sources](docs/SOURCE_ROADMAP.md) sert de registre priorise et de checklist des connecteurs. Le [brief technique issu de la conversation](docs/TECHNICAL_BRIEF.md) est conserve separement, avec les arbitrages qui restent a confirmer.
 
 ## Etat
 

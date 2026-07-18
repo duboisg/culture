@@ -122,7 +122,8 @@ def _parse_hydrated_events(
                 raw_start = program.get("startDate")
                 if not raw_start:
                     continue
-                starts_on = datetime.fromisoformat(raw_start).astimezone(MONTREAL_TIME).date()
+                starts_at = datetime.fromisoformat(raw_start).astimezone(MONTREAL_TIME)
+                starts_on = starts_at.date()
                 if starts_on < current_day or starts_on > horizon:
                     continue
                 ticket_url = program.get("ticketsUrl") or None
@@ -131,6 +132,7 @@ def _parse_hydrated_events(
                     external_id,
                     {
                         "starts_on": starts_on,
+                        "starts_at": starts_at,
                         "category": category,
                         "category_key": category_key,
                         "ticket_url": ticket_url,
@@ -206,6 +208,7 @@ def _parse_hydrated_events(
                 price_currency="CAD" if pricing_type == "paid" else None,
                 ticket_url=data["ticket_url"],
                 image_url=data["image_url"],
+                starts_at=data["starts_at"],
                 translations={locale: translation},
             )
         )
@@ -359,6 +362,8 @@ def merge_locale_events(*locale_events: list[NormalizedEvent]) -> list[Normalize
             price_currency=existing.price_currency,
             ticket_url=existing.ticket_url,
             image_url=existing.image_url,
+            starts_at=existing.starts_at,
+            ends_at=existing.ends_at,
             translations={**existing.translations, **item.translations},
         )
     return sorted(merged.values(), key=lambda event: (event.starts_on, event.external_id))

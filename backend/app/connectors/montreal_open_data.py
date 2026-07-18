@@ -1,6 +1,7 @@
 import csv
 import io
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from ftfy import fix_text
 
@@ -14,6 +15,7 @@ SOURCE_FEED = (
     "resource/6decf611-6f11-4f34-bb36-324d804c9bad/download/evenements.csv"
 )
 CONNECTOR_VERSION = "1"
+MONTREAL_TIME = ZoneInfo("America/Toronto")
 
 
 def _clean(value: str | None) -> str | None:
@@ -33,6 +35,19 @@ def _parse_date(value: str | None) -> date | None:
         return date.fromisoformat(cleaned[:10])
     except ValueError as exc:
         raise ConnectorError(f"Invalid event date: {cleaned}") from exc
+
+
+def _parse_datetime(value: str | None) -> datetime | None:
+    cleaned = _clean(value)
+    if not cleaned or "T" not in cleaned:
+        return None
+    try:
+        parsed = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ConnectorError(f"Invalid event datetime: {cleaned}") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=MONTREAL_TIME)
+    return parsed.astimezone(MONTREAL_TIME)
 
 
 def _event_status(title: str) -> str:
@@ -71,6 +86,8 @@ def parse_events(
         if not title or not event_url:
             continue
         ends_on = _parse_date(row.get("date_fin"))
+        starts_at = _parse_datetime(row.get("date_debut"))
+        ends_at = _parse_datetime(row.get("date_fin"))
         address_parts = [
             part
             for part in (
@@ -100,6 +117,8 @@ def parse_events(
                 cost=cost,
                 status=_event_status(title),
                 pricing_type=pricing_type,
+                starts_at=starts_at,
+                ends_at=ends_at,
                 translations={
                     "fr": NormalizedTranslation(
                         title=title,

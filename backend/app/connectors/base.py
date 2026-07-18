@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,8 @@ class NormalizedEvent:
     price_currency: str | None = None
     ticket_url: str | None = None
     image_url: str | None = None
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
     translations: dict[str, NormalizedTranslation] = field(default_factory=dict)
 
 

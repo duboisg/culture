@@ -1,7 +1,7 @@
 import argparse
 
 from app.db import SessionLocal
-from app.services.ingestion import sync_montreal_events, sync_piknic_events
+from app.services.ingestion import sync_all_events, sync_montreal_events, sync_piknic_events
 
 
 def main() -> None:
@@ -10,13 +10,13 @@ def main() -> None:
     args = parser.parse_args()
 
     with SessionLocal() as session:
-        jobs = []
-        if args.command in {"sync-all", "sync-montreal"}:
-            jobs.append(sync_montreal_events)
-        if args.command in {"sync-all", "sync-piknic"}:
-            jobs.append(sync_piknic_events)
-        for job in jobs:
-            crawl = job(session)
+        if args.command == "sync-all":
+            crawls = sync_all_events(session)
+        elif args.command == "sync-montreal":
+            crawls = [sync_montreal_events(session)]
+        else:
+            crawls = [sync_piknic_events(session)]
+        for crawl in crawls:
             print(
                 f"crawl={crawl.id} status={crawl.status} "
                 f"items={crawl.items_published} duration_ms={crawl.duration_ms}"

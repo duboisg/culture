@@ -15,7 +15,7 @@ from app.middleware import (
     RequestTimeoutMiddleware,
     ResponseSizeLimitMiddleware,
 )
-from app.models import CrawlRun, Event, EventOccurrence, Source
+from app.models import CrawlRun, Event, EventOccurrence, RawResponse, Source, SourceRecord
 from app.schemas import (
     CostSummary,
     CrawlSummary,
@@ -23,6 +23,11 @@ from app.schemas import (
     EventOccurrenceSummary,
     EventSummary,
     EventTranslationSummary,
+    FieldComplianceSummary,
+    IngestionIssueSummary,
+    RawResponseAudit,
+    SourceQualitySummary,
+    SourceRecordAudit,
     SourceSummary,
 )
 from app.security import require_admin_api_key, require_api_key
@@ -80,6 +85,8 @@ def _event_summary(event: Event, occurrence: EventOccurrence, source: Source) ->
         description=event.description,
         starts_on=occurrence.starts_on,
         ends_on=occurrence.ends_on,
+        starts_at=occurrence.starts_at,
+        ends_at=occurrence.ends_at,
         event_url=event.event_url,
         venue_name=event.venue_name,
         address=event.address,
@@ -194,7 +201,12 @@ def get_event(event_id: int, session: SessionDep, response: Response):
     return EventDetail(
         **summary.model_dump(),
         occurrences=[
-            EventOccurrenceSummary(starts_on=item.starts_on, ends_on=item.ends_on)
+            EventOccurrenceSummary(
+                starts_on=item.starts_on,
+                ends_on=item.ends_on,
+                starts_at=item.starts_at,
+                ends_at=item.ends_at,
+            )
             for item in occurrences
         ],
     )
@@ -212,6 +224,187 @@ def list_crawls(
     return session.scalars(
         select(CrawlRun).order_by(CrawlRun.started_at.desc()).limit(limit)
     ).all()
+
+
+@app.get(
+    "/api/quality/sources",
+    response_model=list[SourceQualitySummary],
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_source_quality(session: SessionDep):
+    summaries = []
+    for source in session.scalars(select(Source).order_by(Source.name)).all():
+        crawl = session.scalar(
+            select(CrawlRun)
+            .where(CrawlRun.source_id == source.id)
+            .options(
+                selectinload(CrawlRun.field_metrics),
+                selectinload(CrawlRun.source_records),
+                selectinload(CrawlRun.issues),
+                selectinload(CrawlRun.raw_responses),
+            )
+            .order_by(CrawlRun.started_at.desc())
+            .limit(1)
+        )
+        if crawl is None:
+            summaries.append(
+                SourceQualitySummary(
+                    source_slug=source.slug,
+                    source_name=source.name,
+                    capabilities=source.capabilities,
+                    crawl_run_id=None,
+                    started_at=None,
+                    crawl_status="never",
+                    items_extracted=0,
+                    previous_items_extracted=None,
+                    volume_change_percent=None,
+                    items_published=0,
+                    quarantined_count=0,
+                    issue_count=0,
+                    response_count=0,
+                    issue_codes=[],
+                    fields=[],
+                )
+            )
+            continue
+        previous = session.scalar(
+            select(CrawlRun)
+            .where(CrawlRun.source_id == source.id, CrawlRun.id != crawl.id)
+            .order_by(CrawlRun.started_at.desc())
+            .limit(1)
+        )
+        volume_change_percent = None
+        if previous is not None and previous.items_extracted:
+            volume_change_percent = (
+                Decimal(crawl.items_extracted - previous.items_extracted)
+                / Decimal(previous.items_extracted)
+                * 100
+            )
+        fields = []
+        for metric in sorted(crawl.field_metrics, key=lambda item: item.field_name):
+            total = (
+                metric.native_count
+                + metric.missing_count
+                + metric.inferred_count
+                + metric.enriched_count
+                + metric.unparsed_count
+            )
+            fields.append(
+                FieldComplianceSummary(
+                    field_name=metric.field_name,
+                    total_count=total,
+                    native_count=metric.native_count,
+                    missing_count=metric.missing_count,
+                    inferred_count=metric.inferred_count,
+                    enriched_count=metric.enriched_count,
+                    unparsed_count=metric.unparsed_count,
+                    native_percent=(
+                        Decimal(metric.native_count) / Decimal(total) * 100
+                        if total
+                        else Decimal("0")
+                    ),
+                )
+            )
+        summaries.append(
+            SourceQualitySummary(
+                source_slug=source.slug,
+                source_name=source.name,
+                capabilities=source.capabilities,
+                crawl_run_id=crawl.id,
+                started_at=crawl.started_at,
+                crawl_status=crawl.status,
+                items_extracted=crawl.items_extracted,
+                previous_items_extracted=(previous.items_extracted if previous else None),
+                volume_change_percent=volume_change_percent,
+                items_published=crawl.items_published,
+                quarantined_count=sum(
+                    record.validation_status == "quarantined"
+                    for record in crawl.source_records
+                ),
+                issue_count=len(crawl.issues),
+                response_count=len(crawl.raw_responses),
+                issue_codes=sorted({issue.code for issue in crawl.issues}),
+                fields=fields,
+            )
+        )
+    return summaries
+
+
+@app.get(
+    "/api/crawls/{crawl_id}/records",
+    response_model=list[SourceRecordAudit],
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_crawl_records(
+    crawl_id: int,
+    session: SessionDep,
+    validation_status: Annotated[
+        str, Query(pattern="^(all|valid|quarantined)$")
+    ] = "all",
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+):
+    if session.get(CrawlRun, crawl_id) is None:
+        raise HTTPException(status_code=404, detail="Crawl not found")
+    query = (
+        select(SourceRecord)
+        .where(SourceRecord.crawl_run_id == crawl_id)
+        .options(selectinload(SourceRecord.issues))
+        .order_by(SourceRecord.id)
+        .limit(limit)
+    )
+    if validation_status != "all":
+        query = query.where(SourceRecord.validation_status == validation_status)
+    return [
+        SourceRecordAudit(
+            id=record.id,
+            external_id=record.external_id,
+            source_url=record.source_url,
+            locale=record.locale,
+            validation_status=record.validation_status,
+            extracted_data=record.extracted_data,
+            field_origins=record.field_origins,
+            issues=[
+                IngestionIssueSummary(
+                    code=issue.code,
+                    severity=issue.severity,
+                    field_name=issue.field_name,
+                    message=issue.message,
+                    raw_value=issue.raw_value,
+                )
+                for issue in record.issues
+            ],
+        )
+        for record in session.scalars(query).all()
+    ]
+
+
+@app.get(
+    "/api/crawls/{crawl_id}/responses",
+    response_model=list[RawResponseAudit],
+    dependencies=[Depends(require_admin_api_key)],
+)
+def list_crawl_responses(crawl_id: int, session: SessionDep):
+    if session.get(CrawlRun, crawl_id) is None:
+        raise HTTPException(status_code=404, detail="Crawl not found")
+    responses = session.scalars(
+        select(RawResponse)
+        .where(RawResponse.crawl_run_id == crawl_id)
+        .order_by(RawResponse.id)
+    ).all()
+    return [
+        RawResponseAudit(
+            id=item.id,
+            url=item.url,
+            locale=item.locale,
+            http_status=item.http_status,
+            content_type=item.content_type,
+            sha256=item.sha256,
+            bytes_downloaded=len(item.content),
+            fetched_at=item.fetched_at,
+            body_preview=item.content[:4000].decode("utf-8", errors="replace"),
+        )
+        for item in responses
+    ]
 
 
 @app.get(

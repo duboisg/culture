@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     Date,
     DateTime,
     ForeignKey,
@@ -26,6 +27,7 @@ class Source(Base):
     homepage_url: Mapped[str] = mapped_column(Text)
     feed_url: Mapped[str] = mapped_column(Text)
     connector_type: Mapped[str] = mapped_column(String(50))
+    capabilities: Mapped[dict] = mapped_column(JSON, default=dict)
     enabled: Mapped[bool] = mapped_column(default=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_status: Mapped[str] = mapped_column(String(30), default="never")
@@ -53,22 +55,36 @@ class CrawlRun(Base):
     error_message: Mapped[str | None] = mapped_column(Text)
 
     source: Mapped[Source] = relationship(back_populates="crawls")
-    raw_document: Mapped["RawDocument | None"] = relationship(back_populates="crawl", uselist=False)
+    raw_responses: Mapped[list["RawResponse"]] = relationship(
+        back_populates="crawl", cascade="all, delete-orphan"
+    )
+    source_records: Mapped[list["SourceRecord"]] = relationship(
+        back_populates="crawl", cascade="all, delete-orphan"
+    )
+    field_metrics: Mapped[list["CrawlFieldMetric"]] = relationship(
+        back_populates="crawl", cascade="all, delete-orphan"
+    )
+    issues: Mapped[list["IngestionIssue"]] = relationship(
+        back_populates="crawl", cascade="all, delete-orphan"
+    )
 
 
-class RawDocument(Base):
-    __tablename__ = "raw_documents"
+class RawResponse(Base):
+    __tablename__ = "raw_responses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     crawl_run_id: Mapped[int] = mapped_column(
-        ForeignKey("crawl_runs.id", ondelete="CASCADE"), unique=True
+        ForeignKey("crawl_runs.id", ondelete="CASCADE"), index=True
     )
+    url: Mapped[str] = mapped_column(Text)
+    locale: Mapped[str | None] = mapped_column(String(10))
+    http_status: Mapped[int] = mapped_column(Integer)
     content_type: Mapped[str] = mapped_column(String(120))
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     content: Mapped[bytes] = mapped_column(LargeBinary)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
-    crawl: Mapped[CrawlRun] = relationship(back_populates="raw_document")
+    crawl: Mapped[CrawlRun] = relationship(back_populates="raw_responses")
 
 
 class Event(Base):
@@ -78,6 +94,7 @@ class Event(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
     external_id: Mapped[str] = mapped_column(String(500))
+    canonical_key: Mapped[str | None] = mapped_column(String(64), index=True)
     title: Mapped[str] = mapped_column(String(500), index=True)
     description: Mapped[str | None] = mapped_column(Text)
     event_url: Mapped[str] = mapped_column(Text)
@@ -124,11 +141,81 @@ class EventTranslation(Base):
 
 class EventOccurrence(Base):
     __tablename__ = "event_occurrences"
-    __table_args__ = (UniqueConstraint("event_id", "starts_on", "ends_on"),)
+    __table_args__ = (
+        UniqueConstraint("event_id", "occurrence_key", name="uq_event_occurrence_identity"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    occurrence_key: Mapped[str] = mapped_column(String(160))
     starts_on: Mapped[date] = mapped_column(Date, index=True)
     ends_on: Mapped[date | None] = mapped_column(Date)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     event: Mapped[Event] = relationship(back_populates="occurrences")
+
+
+class SourceRecord(Base):
+    __tablename__ = "source_records"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    crawl_run_id: Mapped[int] = mapped_column(
+        ForeignKey("crawl_runs.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), index=True
+    )
+    event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("events.id", ondelete="SET NULL"), index=True
+    )
+    external_id: Mapped[str] = mapped_column(String(500))
+    source_url: Mapped[str] = mapped_column(Text)
+    locale: Mapped[str | None] = mapped_column(String(10))
+    validation_status: Mapped[str] = mapped_column(String(20), index=True)
+    extracted_data: Mapped[dict] = mapped_column(JSON)
+    field_origins: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    crawl: Mapped[CrawlRun] = relationship(back_populates="source_records")
+    event: Mapped[Event | None] = relationship()
+    issues: Mapped[list["IngestionIssue"]] = relationship(back_populates="source_record")
+
+
+class CrawlFieldMetric(Base):
+    __tablename__ = "crawl_field_metrics"
+    __table_args__ = (UniqueConstraint("crawl_run_id", "field_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    crawl_run_id: Mapped[int] = mapped_column(
+        ForeignKey("crawl_runs.id", ondelete="CASCADE"), index=True
+    )
+    field_name: Mapped[str] = mapped_column(String(80))
+    native_count: Mapped[int] = mapped_column(Integer, default=0)
+    missing_count: Mapped[int] = mapped_column(Integer, default=0)
+    inferred_count: Mapped[int] = mapped_column(Integer, default=0)
+    enriched_count: Mapped[int] = mapped_column(Integer, default=0)
+    unparsed_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    crawl: Mapped[CrawlRun] = relationship(back_populates="field_metrics")
+
+
+class IngestionIssue(Base):
+    __tablename__ = "ingestion_issues"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    crawl_run_id: Mapped[int] = mapped_column(
+        ForeignKey("crawl_runs.id", ondelete="CASCADE"), index=True
+    )
+    source_record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("source_records.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(80), index=True)
+    severity: Mapped[str] = mapped_column(String(20), index=True)
+    field_name: Mapped[str | None] = mapped_column(String(80))
+    message: Mapped[str] = mapped_column(Text)
+    raw_value: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    crawl: Mapped[CrawlRun] = relationship(back_populates="issues")
+    source_record: Mapped[SourceRecord | None] = relationship(back_populates="issues")
