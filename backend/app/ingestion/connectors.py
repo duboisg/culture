@@ -21,7 +21,7 @@ from app.connectors.piknic_electronik import merge_locale_events
 from app.connectors.quartier_spectacles import (
     ALGOLIA_APPLICATION_ID,
     ALGOLIA_ENDPOINT,
-    ALGOLIA_SEARCH_KEY,
+    algolia_search_key,
     build_query_payload,
 )
 from app.connectors.quartier_spectacles import (
@@ -250,7 +250,7 @@ class QuartierSpectaclesConnector:
                     headers={
                         "User-Agent": USER_AGENT,
                         "X-Algolia-Application-Id": ALGOLIA_APPLICATION_ID,
-                        "X-Algolia-API-Key": ALGOLIA_SEARCH_KEY,
+                        "X-Algolia-API-Key": algolia_search_key(),
                     },
                 ) as client:
                     response = client.post(

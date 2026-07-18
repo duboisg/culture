@@ -6,6 +6,7 @@ from urllib.parse import parse_qs
 import pytest
 from app.connectors.base import ConnectorError
 from app.connectors.quartier_spectacles import (
+    algolia_search_key,
     build_query_payload,
     merge_locale_events,
     parse_response,
@@ -64,3 +65,10 @@ def test_parser_rejects_a_window_over_algolia_limit() -> None:
 
     with pytest.raises(ConnectorError, match="pagination limit"):
         parse_response(json.dumps(payload).encode(), locale="fr")
+
+
+def test_live_collection_requires_search_key(monkeypatch) -> None:
+    monkeypatch.delenv("QDS_ALGOLIA_SEARCH_KEY", raising=False)
+
+    with pytest.raises(ConnectorError, match="QDS_ALGOLIA_SEARCH_KEY"):
+        algolia_search_key()

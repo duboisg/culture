@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import unicodedata
 from dataclasses import replace
@@ -19,8 +20,6 @@ SOURCE_CALENDARS = {
 }
 ALGOLIA_ENDPOINT = "https://5q4e2jkitm-dsn.algolia.net/1/indexes/*/queries"
 ALGOLIA_APPLICATION_ID = "5Q4E2JKITM"
-# This search-only key is published by the QDS calendar frontend.
-ALGOLIA_SEARCH_KEY = "9f923fac68b7ce1d13543282f56df4fb"
 CONNECTOR_VERSION = "1"
 MONTREAL_TIME = ZoneInfo("America/Toronto")
 WINDOW_DAYS = 28
@@ -179,6 +178,13 @@ def build_query_payload(
         requests.append({"indexName": f"prod_event_{locale}", "params": params})
         cursor = window_end
     return {"requests": requests}
+
+
+def algolia_search_key() -> str:
+    key = os.environ.get("QDS_ALGOLIA_SEARCH_KEY", "").strip()
+    if not key:
+        raise ConnectorError("QDS_ALGOLIA_SEARCH_KEY is required for live collection")
+    return key
 
 
 def parse_response(payload: bytes, *, locale: str) -> list[NormalizedEvent]:
