@@ -141,6 +141,21 @@ def test_parser_failure_keeps_raw_response_and_degrades_crawl() -> None:
         assert issue.code == "extraction_failed"
 
 
+def test_connector_failure_can_be_recorded_without_stopping_batch() -> None:
+    class FailingConnector(TestConnector):
+        def collect(self) -> CollectionBatch:
+            raise RuntimeError("temporary source failure")
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        crawl = run_connector(session, FailingConnector(), raise_on_error=False)
+
+        assert crawl.status == "failed"
+        assert crawl.error_message == "temporary source failure"
+
+
 def test_connector_contract_detects_missing_language_and_volume() -> None:
     definition = ConnectorDefinition(
         slug="contract",

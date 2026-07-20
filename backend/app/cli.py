@@ -31,6 +31,8 @@ def main() -> None:
                 f"crawl={crawl.id} status={crawl.status} "
                 f"items={crawl.items_published} duration_ms={crawl.duration_ms}"
             )
+        if any(crawl.status == "failed" for crawl in crawls):
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

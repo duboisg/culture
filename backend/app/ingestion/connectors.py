@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from time import sleep
 
 import httpx
 
@@ -48,6 +49,17 @@ from app.ingestion.contracts import (
 )
 
 USER_AGENT = "CultureMontrealBot/0.1 (+https://github.com/duboisg/culture)"
+TRANSIENT_HTTP_STATUSES = {403, 408, 425, 429, 500, 502, 503, 504}
+
+
+def get_with_status_retries(client: httpx.Client, url: str, *, attempts: int = 3):
+    for attempt in range(attempts):
+        response = client.get(url)
+        if response.status_code not in TRANSIENT_HTTP_STATUSES or attempt == attempts - 1:
+            response.raise_for_status()
+            return response
+        sleep(2**attempt)
+    raise RuntimeError("HTTP retry loop ended unexpectedly")
 
 
 @dataclass
@@ -81,8 +93,7 @@ class MontrealConnector:
                 follow_redirects=True,
                 headers={"User-Agent": USER_AGENT},
             ) as client:
-                response = client.get(self.definition.feed_url)
-                response.raise_for_status()
+                response = get_with_status_retries(client, self.definition.feed_url)
                 payload = response.content
                 status = response.status_code
                 content_type = response.headers.get("content-type", content_type)

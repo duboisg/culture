@@ -2,6 +2,27 @@ from datetime import date
 from pathlib import Path
 
 from app.connectors.montreal_open_data import parse_events
+from app.ingestion.connectors import get_with_status_retries
+
+
+class _Response:
+    def __init__(self, status_code: int):
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(str(self.status_code))
+
+
+class _Client:
+    def __init__(self, statuses: list[int]):
+        self.responses = [_Response(status) for status in statuses]
+        self.calls = 0
+
+    def get(self, _url: str):
+        response = self.responses[self.calls]
+        self.calls += 1
+        return response
 
 
 def test_parse_events_keeps_only_horizon() -> None:
@@ -23,3 +44,13 @@ def test_parse_events_repairs_source_mojibake() -> None:
     events = parse_events(payload, today=date(2026, 7, 17), horizon_days=14)
 
     assert events[0].title == "Jeux d'échecs géants"
+
+
+def test_http_download_retries_transient_forbidden(monkeypatch) -> None:
+    monkeypatch.setattr("app.ingestion.connectors.sleep", lambda _seconds: None)
+    client = _Client([403, 403, 200])
+
+    response = get_with_status_retries(client, "https://example.com/events.csv")
+
+    assert response.status_code == 200
+    assert client.calls == 3

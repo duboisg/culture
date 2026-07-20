@@ -367,6 +367,7 @@ def run_connector(
     *,
     batch: CollectionBatch | None = None,
     collection_duration_ms: int = 0,
+    raise_on_error: bool = True,
 ) -> CrawlRun:
     settings = get_settings()
     source = ensure_source(session, connector)
@@ -416,7 +417,8 @@ def run_connector(
         source.last_status = "failed"
         source.last_error = str(exc)[:4000]
         session.commit()
-        raise
+        if raise_on_error:
+            raise
     finally:
         crawl = session.get(CrawlRun, crawl.id)
         crawl.finished_at = datetime.now(UTC)
@@ -457,7 +459,9 @@ def sync_all_events(session: Session) -> list[CrawlRun]:
     scrapy_connectors = [
         connector for connector in connectors if isinstance(connector, ScrapyConnector)
     ]
-    crawls = [run_connector(session, connector) for connector in regular]
+    crawls = [
+        run_connector(session, connector, raise_on_error=False) for connector in regular
+    ]
     if not scrapy_connectors:
         return crawls
     jobs = [
@@ -477,6 +481,7 @@ def sync_all_events(session: Session) -> list[CrawlRun]:
                 connector,
                 batch=connector.batch_from_output(output),
                 collection_duration_ms=output.duration_ms,
+                raise_on_error=False,
             )
         )
     return crawls
