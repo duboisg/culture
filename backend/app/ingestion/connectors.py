@@ -88,15 +88,27 @@ class MontrealConnector:
         content_type = "text/csv"
         payload = self.payload
         if payload is None:
-            with httpx.Client(
-                timeout=30,
-                follow_redirects=True,
-                headers={"User-Agent": USER_AGENT},
-            ) as client:
-                response = get_with_status_retries(client, self.definition.feed_url)
-                payload = response.content
-                status = response.status_code
-                content_type = response.headers.get("content-type", content_type)
+            try:
+                with httpx.Client(
+                    timeout=30,
+                    follow_redirects=True,
+                    headers={"User-Agent": USER_AGENT},
+                ) as client:
+                    response = get_with_status_retries(client, self.definition.feed_url)
+                    payload = response.content
+                    status = response.status_code
+                    content_type = response.headers.get("content-type", content_type)
+            except httpx.HTTPError as exc:
+                return CollectionBatch(
+                    responses=(),
+                    records=(),
+                    issues=(
+                        RecordIssue(
+                            code="source_unavailable",
+                            message=f"Montreal source unavailable after retries: {exc}",
+                        ),
+                    ),
+                )
         try:
             events = parse_events(payload)
             issues = ()

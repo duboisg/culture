@@ -30,6 +30,7 @@ def main() -> None:
             print(
                 f"crawl={crawl.id} status={crawl.status} "
                 f"items={crawl.items_published} duration_ms={crawl.duration_ms}"
+                + (f" error={crawl.error_message}" if crawl.error_message else "")
             )
         if any(crawl.status == "failed" for crawl in crawls):
             raise SystemExit(1)

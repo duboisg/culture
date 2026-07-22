@@ -1,8 +1,9 @@
 from datetime import date
 from pathlib import Path
 
+import httpx
 from app.connectors.montreal_open_data import parse_events
-from app.ingestion.connectors import get_with_status_retries
+from app.ingestion.connectors import MontrealConnector, get_with_status_retries
 
 
 class _Response:
@@ -54,3 +55,15 @@ def test_http_download_retries_transient_forbidden(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert client.calls == 3
+
+
+def test_montreal_outage_degrades_without_replacing_catalog(monkeypatch) -> None:
+    def unavailable(*_args, **_kwargs):
+        raise httpx.ConnectError("temporary outage")
+
+    monkeypatch.setattr("app.ingestion.connectors.get_with_status_retries", unavailable)
+
+    batch = MontrealConnector().collect()
+
+    assert batch.records == ()
+    assert batch.issues[0].code == "source_unavailable"
