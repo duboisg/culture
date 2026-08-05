@@ -14,6 +14,7 @@ The project starts with the hardest part to make trustworthy: collecting, normal
 - temporary raw-response retention, field-level provenance, invalid-data quarantine, and compliance metrics;
 - conservative detection of events that become unavailable, without interpreting a disappearance as a cancellation;
 - internal audits for crawl runs, errors, source overlap, and estimated costs.
+- GitHub Actions automation that runs the source sync daily, applies database migrations, and writes the refreshed catalog directly to Supabase.
 
 The catalog does not claim to cover every event in Montreal. Its priority is data quality, traceability, and the ability to diagnose a broken connector.
 
@@ -37,12 +38,15 @@ Raw responses → validation → normalization → quarantine when needed
                                              │
                                              ▼
                                       PostgreSQL
-                                       /       \\
-                                      ▼         ▼
-                                  FastAPI API  Next.js
+                                       ▲         │
+                                       │         ▼
+                         GitHub Actions sync  FastAPI API
+                         (scheduled/manual)        │
+                                                   ▼
+                                               Next.js
 ```
 
-The Python/FastAPI backend shares its domain model with the ingestion jobs. The Next.js frontend consumes a server-side private API. Crawls can run locally or through GitHub Actions; the deployed setup uses Render for web services and Supabase for PostgreSQL.
+The Python/FastAPI backend shares its domain model with the ingestion jobs. The daily GitHub Actions workflow checks out the repository, installs the crawler, applies migrations, and runs `culture-sync sync-all` against the Supabase database. It can also be triggered manually or automatically when ingestion code changes. The Next.js frontend consumes a server-side private API; the deployed web services run on Render.
 
 ## Local development
 
