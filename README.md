@@ -1,109 +1,109 @@
 # Culture
 
-Culture est un catalogue bilingue d’événements culturels montréalais, alimenté directement par des sources officielles. Il aide les personnes qui veulent sortir sans devoir consulter plusieurs agendas : chaque fiche conserve sa source, son URL officielle et l’état connu de l’événement.
+Culture is a bilingual catalog of Montreal cultural events, populated directly from official sources. It helps people find worthwhile events without checking multiple calendars: every listing keeps its source, official URL, and known event status.
 
-Le projet commence par la partie la plus difficile à rendre fiable : collecter, normaliser et surveiller les données. Les recommandations personnalisées, les comptes et les notifications viendront seulement si ce socle tient ses promesses.
+The project starts with the hardest part to make trustworthy: collecting, normalizing, and monitoring event data. Personalized recommendations, accounts, and notifications will come only after this foundation proves reliable.
 
-## Ce qui fonctionne aujourd’hui
+## What works today
 
-- catalogue web bilingue français/anglais, avec recherche et filtres par période, arrondissement, source, prix et statut;
-- fiches événement avec occurrences, traductions, tarification, lieu, billetterie et lien officiel;
-- connecteurs pour le jeu de données officiel des événements publics de la Ville de Montréal et la programmation de Piknic Électronik;
-- connecteur Quartier des spectacles disponible en exécution explicite et activable dans la synchronisation planifiée;
-- pipeline commun de collecte, validation, normalisation et persistance PostgreSQL;
-- conservation temporaire des réponses brutes, provenance de chaque champ, quarantaine des données invalides et métriques de conformité;
-- détection conservatrice des événements devenus indisponibles, sans transformer une disparition en annulation;
-- audit interne des exécutions, erreurs, chevauchements entre sources et coûts estimés.
+- bilingual French/English web catalog with search and filters for date range, borough, source, price, and status;
+- event pages with occurrences, translations, pricing, venue, ticketing, and official links;
+- connectors for the City of Montreal’s official public-events dataset and Piknic Électronik’s programming;
+- a Quartier des spectacles connector available for explicit runs and activatable in scheduled synchronization;
+- shared collection, validation, normalization, and PostgreSQL persistence pipeline;
+- temporary raw-response retention, field-level provenance, invalid-data quarantine, and compliance metrics;
+- conservative detection of events that become unavailable, without interpreting a disappearance as a cancellation;
+- internal audits for crawl runs, errors, source overlap, and estimated costs.
 
-Le catalogue ne prétend pas couvrir tous les événements de Montréal. La priorité est la qualité, la traçabilité et la capacité à diagnostiquer un connecteur défaillant.
+The catalog does not claim to cover every event in Montreal. Its priority is data quality, traceability, and the ability to diagnose a broken connector.
 
-## Démonstration
+## Demo
 
-- Interface : <https://culture-web-q1vc.onrender.com>
-- API : <https://culture-api-wmrx.onrender.com/health>
+- Web interface: <https://culture-web-q1vc.onrender.com>
+- API health check: <https://culture-api-wmrx.onrender.com/health>
 
-L’API de santé est publique. Les routes de données nécessitent `X-API-Key` et les routes d’audit nécessitent `X-Admin-API-Key`.
+The health endpoint is public. Data routes require `X-API-Key`; audit routes require `X-Admin-API-Key`.
 
 ## Architecture
 
 ```text
-Sources officielles
+Official sources
         │
         ▼
-Connecteurs HTTP / Scrapy
+HTTP / Scrapy connectors
         │
         ▼
-Réponses brutes → validation → normalisation → quarantaine si nécessaire
+Raw responses → validation → normalization → quarantine when needed
                                              │
                                              ▼
                                       PostgreSQL
-                                       /       \
+                                       /       \\
                                       ▼         ▼
-                                  API FastAPI  Next.js
+                                  FastAPI API  Next.js
 ```
 
-Le backend Python/FastAPI partage le modèle de domaine avec les jobs d’ingestion. Le frontend Next.js consomme une API privée côté serveur. Les collectes peuvent être lancées localement ou par GitHub Actions; le déploiement cible utilise Render pour les services web et Supabase pour PostgreSQL.
+The Python/FastAPI backend shares its domain model with the ingestion jobs. The Next.js frontend consumes a server-side private API. Crawls can run locally or through GitHub Actions; the deployed setup uses Render for web services and Supabase for PostgreSQL.
 
-## Démarrage local
+## Local development
 
-Prérequis : Python 3.13+, Node.js 22+ et une base SQLite locale (par défaut) ou PostgreSQL. Docker n’est pas requis.
+Requirements: Python 3.13+, Node.js 22+, and either the default local SQLite database or PostgreSQL. Docker is not required.
 
 ```powershell
 Copy-Item .env.example .env
 python -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\\.venv\\Scripts\\python -m pip install -e ".[dev]"
 npm install
-.\.venv\Scripts\alembic upgrade head
-.\.venv\Scripts\culture-sync sync-all
+.\\.venv\\Scripts\\alembic upgrade head
+.\\.venv\\Scripts\\culture-sync sync-all
 ```
 
-Lancer ensuite l’API et l’interface dans deux terminaux :
+Start the API and frontend in separate terminals:
 
 ```powershell
-.\.venv\Scripts\uvicorn app.main:app --reload
+.\\.venv\\Scripts\\uvicorn app.main:app --reload
 ```
 
 ```powershell
 npm run dev
 ```
 
-L’interface est disponible sur `http://localhost:3000` et l’API sur `http://localhost:8000`. En développement, la documentation FastAPI est disponible sur `http://localhost:8000/docs`.
+The frontend runs at `http://localhost:3000` and the API at `http://localhost:8000`. During development, FastAPI documentation is available at `http://localhost:8000/docs`.
 
-Pour lancer une source précise :
+To run one source explicitly:
 
 ```powershell
-.\.venv\Scripts\culture-sync sync-montreal
-.\.venv\Scripts\culture-sync sync-piknic
-.\.venv\Scripts\culture-sync sync-quartier-spectacles
+.\\.venv\\Scripts\\culture-sync sync-montreal
+.\\.venv\\Scripts\\culture-sync sync-piknic
+.\\.venv\\Scripts\\culture-sync sync-quartier-spectacles
 ```
 
-Le connecteur Quartier des spectacles est désactivé par défaut dans `sync-all`; il nécessite `QDS_INGESTION_ENABLED=true` et sa clé de recherche configurée pour une collecte réelle.
+The Quartier des spectacles connector is disabled by default in `sync-all`; a live run requires `QDS_INGESTION_ENABLED=true` and its search key to be configured.
 
-## Vérifications
+## Verification
 
 ```powershell
-.\.venv\Scripts\python -m pytest
+.\\.venv\\Scripts\\python -m pytest
 npm run typecheck
 npm run build
 ```
 
-Les fixtures locales couvrent notamment les contrats de connecteurs, la normalisation bilingue, la tarification, les statuts d’événement, la sécurité de l’API et le kernel d’ingestion.
+The local fixtures cover connector contracts, bilingual normalization, pricing, event statuses, API security, and the ingestion kernel.
 
-## Structure du dépôt
+## Repository structure
 
 ```text
-backend/              API, modèle de données, migrations et ingestion
-frontend/             application Next.js bilingue
-docs/OPERATIONS.md    procédures locales et déploiement
+backend/                 API, data model, migrations, and ingestion
+frontend/                bilingual Next.js application
+docs/OPERATIONS.md       local and deployment procedures
 docs/PROJECT_DIRECTION.md
-                       vision, périmètre et critères du MVP
+                         product direction, scope, and MVP criteria
 docs/SOURCE_ROADMAP.md
-                       registre priorisé des sources à ajouter
-.github/workflows/    CI et synchronisation quotidienne
+                         prioritized source register
+.github/workflows/       CI and daily synchronization
 ```
 
-## Limites et prochaines étapes
+## Limits and next steps
 
-Le prototype n’inclut pas encore de recommandations personnalisées, comptes, collections, notifications, application mobile, paiement ou promesse d’exhaustivité. Les rapprochements entre sources restent volontairement prudents : les candidats exacts sont audités, mais aucune fusion automatique agressive n’est publiée.
+The prototype does not yet include personalized recommendations, accounts, collections, notifications, a native mobile app, payments, or a promise of completeness. Cross-source matching remains deliberately conservative: exact candidates are audited, but no aggressive automatic merge is published.
 
-La feuille de route vise d’abord l’élargissement contrôlé de la couverture, la console d’observabilité des connecteurs et une validation continue de la fraîcheur, des doublons et du coût d’exploitation. Voir [docs/PROJECT_DIRECTION.md](docs/PROJECT_DIRECTION.md) et [docs/OPERATIONS.md](docs/OPERATIONS.md) pour le détail.
+The roadmap focuses first on controlled coverage expansion, connector observability, and continuous measurement of freshness, duplicates, and operating cost. See [docs/PROJECT_DIRECTION.md](docs/PROJECT_DIRECTION.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md) for details.
