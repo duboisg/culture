@@ -1,113 +1,99 @@
 # Culture
 
-Culture is a bilingual catalog of Montreal cultural events, populated directly from official sources. It helps people find worthwhile events without checking multiple calendars: every listing keeps its source, official URL, and known event status.
+Culture is an open-source, bilingual catalog of Montreal cultural events collected from official sources. It helps people discover worthwhile events without checking many calendars, while keeping each listing's source, official URL, and known status visible.
 
-The project starts with the hardest part to make trustworthy: collecting, normalizing, and monitoring event data. Personalized recommendations, accounts, and notifications will come only after this foundation proves reliable.
+The project starts with the trust problem: fragmented, changing event data must be collected, normalized, validated, and monitored before personalized recommendations can be useful.
 
 ## What works today
 
-- bilingual French/English web catalog with search and filters for date range, borough, source, price, and status;
-- event pages with occurrences, translations, pricing, venue, ticketing, and official links;
-- connectors for the City of Montreal’s official public-events dataset and Piknic Électronik’s programming;
-- a Quartier des spectacles connector available for explicit runs and activatable in scheduled synchronization;
-- shared collection, validation, normalization, and PostgreSQL persistence pipeline;
-- temporary raw-response retention, field-level provenance, invalid-data quarantine, and compliance metrics;
-- conservative detection of events that become unavailable, without interpreting a disappearance as a cancellation;
-- internal audits for crawl runs, errors, source overlap, and estimated costs.
-- GitHub Actions automation that runs the source sync daily, applies database migrations, and writes the refreshed catalog directly to Supabase.
+- French/English web catalog with search and filters for dates, borough, source, price, and status
+- Event pages with occurrences, translations, pricing, venues, ticketing, and official links
+- Connectors for the City of Montreal open-data events dataset and Piknic Électronik
+- Quartier des spectacles connector available for explicit runs and scheduled synchronization
+- Shared ingestion pipeline with validation, normalization, provenance, quarantine, and PostgreSQL persistence
+- Conservative unavailable-event detection that does not interpret disappearance as cancellation
+- Daily GitHub Actions synchronization, database migrations, and deployed Render services
 
-The catalog does not claim to cover every event in Montreal. Its priority is data quality, traceability, and the ability to diagnose a broken connector.
+The catalog does not claim complete coverage of Montreal. Its current priority is data quality, traceability, and diagnosable connectors.
 
 ## Demo
 
-- Web interface: <https://culture-web-q1vc.onrender.com>
+- Web app: <https://culture-web-q1vc.onrender.com>
 - API health check: <https://culture-api-wmrx.onrender.com/health>
 
-The health endpoint is public. Data routes require `X-API-Key`; audit routes require `X-Admin-API-Key`.
+The health endpoint is public. Data and audit routes require API keys in the deployed environment.
 
 ## Architecture
 
 ```text
 Official sources
-        │
-        ▼
+        |
+        v
 HTTP / Scrapy connectors
-        │
-        ▼
-Raw responses → validation → normalization → quarantine when needed
-                                             │
-                                             ▼
+        |
+        v
+Raw responses -> validation -> normalization -> quarantine when needed
+                                             |
+                                             v
                                       PostgreSQL
-                                       ▲         │
-                                       │         ▼
+                                       ^       |
+                                       |       v
                          GitHub Actions sync  FastAPI API
-                         (scheduled/manual)        │
-                                                   ▼
+                         (scheduled/manual)        |
+                                                   v
                                                Next.js
 ```
 
-The Python/FastAPI backend shares its domain model with the ingestion jobs. The daily GitHub Actions workflow checks out the repository, installs the crawler, applies migrations, and runs `culture-sync sync-all` against the Supabase database. It can also be triggered manually or automatically when ingestion code changes. The Next.js frontend consumes a server-side private API; the deployed web services run on Render.
+Connectors produce a shared domain model rather than writing directly to the database. Raw responses, field-level provenance, validation issues, crawl runs, and source overlap remain available for diagnosis.
 
 ## Local development
 
-Requirements: Python 3.13+, Node.js 22+, and either the default local SQLite database or PostgreSQL. Docker is not required.
+Requirements: Python 3.13+, Node.js 22+, and SQLite or PostgreSQL. Docker is not required.
 
 ```powershell
 Copy-Item .env.example .env
 python -m venv .venv
-.\\.venv\\Scripts\\python -m pip install -e ".[dev]"
+.\.venv\Scripts\python -m pip install -e ".[dev]"
 npm install
-.\\.venv\\Scripts\\alembic upgrade head
-.\\.venv\\Scripts\\culture-sync sync-all
+.\.venv\Scripts\alembic upgrade head
 ```
 
 Start the API and frontend in separate terminals:
 
 ```powershell
-.\\.venv\\Scripts\\uvicorn app.main:app --reload
-```
-
-```powershell
+.\.venv\Scripts\uvicorn app.main:app --reload
 npm run dev
 ```
 
-The frontend runs at `http://localhost:3000` and the API at `http://localhost:8000`. During development, FastAPI documentation is available at `http://localhost:8000/docs`.
+The frontend runs at `http://localhost:3000`, the API at `http://localhost:8000`, and FastAPI documentation at `http://localhost:8000/docs`.
 
-To run one source explicitly:
+To run ingestion locally, configure the required environment variables and use:
 
 ```powershell
-.\\.venv\\Scripts\\culture-sync sync-montreal
-.\\.venv\\Scripts\\culture-sync sync-piknic
-.\\.venv\\Scripts\\culture-sync sync-quartier-spectacles
+.\.venv\Scripts\culture-sync sync-all
+.\.venv\Scripts\culture-sync sync-montreal
+.\.venv\Scripts\culture-sync sync-piknic
 ```
 
-The Quartier des spectacles connector is disabled by default in `sync-all`; a live run requires `QDS_INGESTION_ENABLED=true` and its search key to be configured.
+The Quartier des spectacles connector requires `QDS_INGESTION_ENABLED=true` and its search key.
 
 ## Verification
 
 ```powershell
-.\\.venv\\Scripts\\python -m pytest
+.\.venv\Scripts\ruff check backend
+.\.venv\Scripts\python -m pytest
 npm run typecheck
 npm run build
 ```
 
-The local fixtures cover connector contracts, bilingual normalization, pricing, event statuses, API security, and the ingestion kernel.
+Fixtures cover connector contracts, bilingual normalization, pricing, event statuses, API security, and the ingestion kernel.
 
-## Repository structure
+## Scope and limitations
 
-```text
-backend/                 API, data model, migrations, and ingestion
-frontend/                bilingual Next.js application
-docs/OPERATIONS.md       local and deployment procedures
-docs/PROJECT_DIRECTION.md
-                         product direction, scope, and MVP criteria
-docs/SOURCE_ROADMAP.md
-                         prioritized source register
-.github/workflows/       CI and daily synchronization
-```
+This prototype does not include accounts, personalized recommendations, collections, notifications, a native mobile app, payments, or a promise of completeness. Cross-source matching remains deliberately conservative and ambiguous cases stay auditable.
 
-## Limits and next steps
+See [the project direction](docs/PROJECT_DIRECTION.md), [the technical brief](docs/TECHNICAL_BRIEF.md), [the source roadmap](docs/SOURCE_ROADMAP.md), and [operations documentation](docs/OPERATIONS.md) for more detail.
 
-The prototype does not yet include personalized recommendations, accounts, collections, notifications, a native mobile app, payments, or a promise of completeness. Cross-source matching remains deliberately conservative: exact candidates are audited, but no aggressive automatic merge is published.
+## Contributing and license
 
-The roadmap focuses first on controlled coverage expansion, connector observability, and continuous measurement of freshness, duplicates, and operating cost. See [docs/PROJECT_DIRECTION.md](docs/PROJECT_DIRECTION.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md) for details.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). The code is licensed under the [MIT License](LICENSE); data obtained from third-party sources remains subject to the terms and licenses of those sources.

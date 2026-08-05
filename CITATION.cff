@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: Culture
+message: If you use Culture, please cite this repository.
+type: software
+authors:
+  - family-names: Dubois
+    given-names: Guillaume
+repository-code: https://github.com/duboisg/culture
+license: MIT
+version: 0.1.0
+date-released: 2026-08-04
