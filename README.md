@@ -2,7 +2,7 @@
 
 Culture is an open-source, bilingual catalog of Montreal cultural events collected from official sources. It helps people discover worthwhile events without checking many calendars, while keeping each listing's source, official URL, and known status visible.
 
-The project starts with the trust problem: fragmented, changing event data must be collected, normalized, validated, and monitored before personalized recommendations can be useful.
+Before an event reaches the catalog, its source response is normalized into a shared model, checked for validation problems, and retained with provenance. Missing source records are not automatically marked as cancelled.
 
 ## What works today
 
