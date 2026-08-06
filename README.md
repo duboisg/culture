@@ -1,8 +1,8 @@
 # Culture
 
-Culture is an open-source, bilingual catalog of Montreal cultural events collected from official sources. It helps people discover worthwhile events without checking many calendars, while keeping each listing's source, official URL, and known status visible.
+Culture is an open-source bilingual catalog of Montreal cultural events collected from official sources. It replaces the need to check many calendars while keeping provenance and known availability visible on every listing.
 
-Before an event reaches the catalog, its source response is normalized into a shared model, checked for validation problems, and retained with provenance. Missing source records are not automatically marked as cancelled.
+Before an event reaches the catalog, its source response is normalized and validated while provenance is retained. Missing source records are not automatically marked as cancelled.
 
 ## What works today
 
@@ -44,7 +44,7 @@ Raw responses -> validation -> normalization -> quarantine when needed
                                                Next.js
 ```
 
-Connectors produce a shared domain model rather than writing directly to the database. Raw responses, field-level provenance, validation issues, crawl runs, and source overlap remain available for diagnosis.
+Connectors produce a shared domain model rather than writing directly to the database. Their raw responses and provenance remain available alongside crawl diagnostics.
 
 ## Local development
 
@@ -86,13 +86,25 @@ npm run typecheck
 npm run build
 ```
 
-Fixtures cover connector contracts, bilingual normalization, pricing, event statuses, API security, and the ingestion kernel.
+Fixtures exercise connector and ingestion contracts, including bilingual normalization and API security.
 
 ## Scope and limitations
 
-This prototype does not include accounts, personalized recommendations, collections, notifications, a native mobile app, payments, or a promise of completeness. Cross-source matching remains deliberately conservative and ambiguous cases stay auditable.
+This prototype deliberately omits several product layers:
 
-See [the project direction](docs/PROJECT_DIRECTION.md), [the technical brief](docs/TECHNICAL_BRIEF.md), [the source roadmap](docs/SOURCE_ROADMAP.md), and [operations documentation](docs/OPERATIONS.md) for more detail.
+- **Personal use:** there are no accounts, saved collections, or personalized recommendations.
+- **Distribution:** there are no notifications or native mobile application.
+- **Commerce:** the catalog does not process payments.
+- **Coverage:** it does not claim to list every Montreal event.
+
+Cross-source matching remains deliberately conservative and ambiguous cases stay auditable.
+
+More detail is organized by concern:
+
+- [Project direction](docs/PROJECT_DIRECTION.md) describes product intent and scope.
+- [Technical brief](docs/TECHNICAL_BRIEF.md) explains the implementation.
+- [Source roadmap](docs/SOURCE_ROADMAP.md) tracks connector coverage.
+- [Operations documentation](docs/OPERATIONS.md) covers deployment and synchronization.
 
 ## Contributing and license
 
