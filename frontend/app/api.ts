@@ -1,6 +1,11 @@
 import type { EventDetailItem, EventItem, SourceItem } from "./types";
 
-const apiUrl = process.env.API_URL ?? "http://localhost:8000";
+const rawApiUrl = process.env.API_URL ?? "http://localhost:8000";
+const apiUrl = rawApiUrl.includes("://")
+  ? rawApiUrl
+  : process.env.RENDER
+    ? `https://${rawApiUrl}`
+    : `http://${rawApiUrl}`;
 
 function traceApi(event: string, state: Record<string, unknown>, note?: string) {
   console.log(JSON.stringify({

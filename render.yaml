@@ -39,7 +39,7 @@ services:
         fromService:
           type: web
           name: culture-api
-          envVarKey: RENDER_EXTERNAL_URL
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: NODE_VERSION
         value: 22.14.0
       - key: CULTURE_API_KEY
