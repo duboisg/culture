@@ -86,6 +86,35 @@ h1 {
 .hero-stat strong { font: 500 clamp(3rem, 5vw, 5rem)/0.9 var(--serif); }
 .hero-stat span { margin-top: 10px; font-size: 0.75rem; text-transform: uppercase; }
 
+.hero-stat-waking { transform: rotate(5deg); }
+.wake-orbit {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin: 0 0 15px !important;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 50%;
+}
+.wake-orbit::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 17px;
+  width: 20px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--acid);
+  box-shadow: 0 0 0 3px rgba(213, 233, 78, 0.16);
+}
+.wake-label {
+  max-width: 110px;
+  margin: 0 !important;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+}
+
 .explorer { padding: 88px clamp(24px, 6vw, 96px); }
 .explorer-heading { display: flex; justify-content: space-between; gap: 32px; align-items: end; }
 h2 { font-size: clamp(2.7rem, 6vw, 5.5rem); line-height: 0.95; letter-spacing: -0.05em; font-weight: 500; }
@@ -213,8 +242,10 @@ footer p { margin: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .wake-orbit { animation: wake-spin 1.15s linear infinite; }
   .hero-copy > * { animation: reveal 650ms both; }
   .hero-copy > :nth-child(2) { animation-delay: 80ms; }
   .hero-copy > :nth-child(3) { animation-delay: 160ms; }
   @keyframes reveal { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes wake-spin { to { transform: rotate(360deg); } }
 }

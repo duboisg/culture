@@ -7,6 +7,8 @@ const apiUrl = rawApiUrl.includes("://")
     ? `https://${rawApiUrl}`
     : `http://${rawApiUrl}`;
 
+export const apiHealthUrl = new URL("/health", apiUrl).toString();
+
 function traceApi(event: string, state: Record<string, unknown>, note?: string) {
   console.log(JSON.stringify({
     ts_ms: Date.now(),
@@ -44,7 +46,7 @@ async function apiFetch(path: string) {
   try {
     const response = await fetch(url, {
       headers: { "X-API-Key": apiKey },
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     traceApi("api.fetch.completed", {
       ...requestState,
@@ -66,18 +68,26 @@ async function apiFetch(path: string) {
   }
 }
 
-export async function loadCatalog(): Promise<{ events: EventItem[]; sources: SourceItem[] }> {
+export async function loadCatalog(): Promise<{
+  events: EventItem[];
+  sources: SourceItem[];
+  available: boolean;
+}> {
   try {
     const [eventsResponse, sourcesResponse] = await Promise.all([
       apiFetch("/api/events?days=14"),
       apiFetch("/api/sources"),
     ]);
     if (!eventsResponse.ok || !sourcesResponse.ok) throw new Error("Culture API returned an error");
-    return { events: await eventsResponse.json(), sources: await sourcesResponse.json() };
+    return {
+      events: await eventsResponse.json(),
+      sources: await sourcesResponse.json(),
+      available: true,
+    };
   } catch (error) {
     traceApi("api.catalog.failed", errorState(error));
     console.error("Failed to load Culture API", error);
-    return { events: [], sources: [] };
+    return { events: [], sources: [], available: false };
   }
 }
 

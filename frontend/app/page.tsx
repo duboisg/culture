@@ -1,8 +1,8 @@
-import { loadCatalog } from "./api";
+import { apiHealthUrl, loadCatalog } from "./api";
+import { ApiWakeStat } from "./api-wake-stat";
 import { EventExplorer } from "./event-explorer";
 import { getLocale, languageHref } from "./localization";
 
-export const revalidate = 300;
 export const dynamic = "force-dynamic";
 
 const copy = {
@@ -39,7 +39,7 @@ const copy = {
 export default async function Home({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const locale = getLocale((await searchParams).lang);
   const text = copy[locale];
-  const { events, sources } = await loadCatalog();
+  const { events, sources, available } = await loadCatalog();
   const healthySources = sources.filter((source) => source.last_status === "success").length;
   const formatSyncDate = (value: string | null) => value
     ? new Intl.DateTimeFormat(`${locale}-CA`, {
@@ -65,9 +65,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
           <h1>{text.title}</h1>
           <p className="lede">{text.lede}</p>
         </div>
-        <div className="hero-stat" aria-label={text.count}>
-          <strong>{events.length}</strong><span>{text.count}</span>
-        </div>
+        <ApiWakeStat
+          count={events.length}
+          unavailable={!available}
+          healthUrl={apiHealthUrl}
+          locale={locale}
+          countLabel={text.count}
+        />
       </header>
 
       <EventExplorer events={events} locale={locale} />
@@ -79,7 +83,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
           <p>{text.sourceText}: {healthySources} {text.current} {sources.length}.</p>
         </div>
         <div className="source-list">
-          {sources.length === 0 ? <p className="source-row">{text.unavailable}</p> : sources.map((source) => (
+          {!available ? <p className="source-row">{text.unavailable}</p> : sources.map((source) => (
             <a className="source-row" href={source.homepage_url} key={source.slug} target="_blank" rel="noreferrer">
               <span className={`status status-${source.last_status}`} aria-hidden="true" />
               <span><strong>{source.name}</strong><small>{source.connector_type.toUpperCase()} / {formatSyncDate(source.last_synced_at)}</small></span>
