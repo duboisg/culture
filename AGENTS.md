@@ -19,6 +19,7 @@
 - Add or update tests and fixtures when behavior changes. Use Alembic for schema changes; do not rewrite migration history that may already be deployed.
 - Preserve API authentication boundaries. Do not expose protected data or log secrets, API keys, or sensitive request headers.
 - Do not run ingestion against live services or production data during verification unless the task explicitly requires and authorizes it.
+- Automated delivery may push a verified commit directly to the requested base branch. Never force-push. Immediately before delivery, refetch the remote base and stop if its SHA differs from the SHA resolved at the start of the run.
 
 ## Verification
 
