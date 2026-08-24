@@ -80,13 +80,10 @@ The Quartier des spectacles connector requires `QDS_INGESTION_ENABLED=true` and 
 ## Verification
 
 ```powershell
-.\.venv\Scripts\ruff check backend
-.\.venv\Scripts\python -m pytest
-npm run typecheck
-npm run build
+npm run verify
 ```
 
-Fixtures exercise connector and ingestion contracts, including bilingual normalization and API security.
+The repository-owned verification entry point runs Ruff, pytest, the frontend typecheck, and the production frontend build without formatting or changing source files. Fixtures exercise connector and ingestion contracts, including bilingual normalization and API security.
 
 ## Scope and limitations
 

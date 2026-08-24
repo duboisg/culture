@@ -13,10 +13,7 @@ Please open an issue for a substantial feature or a new data source before submi
 3. Run the checks before opening a pull request:
 
 ```powershell
-.\.venv\Scripts\ruff check backend
-.\.venv\Scripts\python -m pytest
-npm run typecheck
-npm run build
+npm run verify
 ```
 
 Keep changes focused, preserve source attribution, and add or update fixtures and tests for ingestion behavior. Never commit secrets, local databases, raw private data, or credentials.
